@@ -1,0 +1,4 @@
+# Editor and system files
+.vscode/
+*.swp
+.DS_Store
