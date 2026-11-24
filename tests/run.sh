@@ -1,0 +1,131 @@
+#!/bin/sh
+# SPDX-License-Identifier: LGPL-3.0-or-later
+# Copyright (C) 2026 Carlos Andrioli <joao_andrioli@hotmail.com>
+# 1. Golden test: plain-text output of tests/sample.md must not change.
+#    Update tests/sample.expected only after reading the new output:
+#      ./mdrioli -s notty -w 60 tests/sample.md > tests/sample.expected
+# 2. If glow is installed, every colour style must paint each character the
+#    same colour as glow does (tests/style_compare.py).
+set -eu
+cd "$(dirname "$0")/.."
+command -v python3 >/dev/null 2>&1 || {
+  echo "FAIL: python3 is needed by the hostile-file test (tests/no_injection.py)"
+  exit 1
+}
+# limit SECONDS COMMAND...: GNU timeout, or coreutils' gtimeout on macOS.
+# With neither, the command runs unlimited (a hang then shows as a stuck test).
+if command -v timeout >/dev/null 2>&1; then
+  time_limit=timeout
+elif command -v gtimeout >/dev/null 2>&1; then
+  time_limit=gtimeout
+else
+  time_limit=
+  echo "warn: no timeout or gtimeout, hang tests run without a time limit"
+fi
+limit() {
+  seconds=$1
+  shift
+  if [ -n "${time_limit}" ]; then
+    "${time_limit}" "${seconds}" "$@"
+  else
+    "$@"
+  fi
+}
+./mdrioli -s notty -w 60 tests/sample.md | diff -u tests/sample.expected - &&
+  echo "ok: sample.md renders as expected"
+# 3b. The version printed by --version is the one in src/VERSION.h.
+expected=$(tools/bump-version.sh show)
+./mdrioli --version | grep -q "^mdrioli version ${expected} (compiled " ||
+  {
+    echo "FAIL: --version does not match src/VERSION.h (${expected})"
+    exit 1
+  }
+echo "ok: --version is ${expected}"
+# 3a. --version is one line, like glow's: no author or licence text.
+if [ "$(./mdrioli --version | wc -l)" -ne 1 ]; then
+  echo "FAIL: --version is not a single line"
+  exit 1
+fi
+echo "ok: --version is a single line"
+# 3a2. The compile time is a real date and time, e.g. "Nov 25 2026 22:10:03".
+./mdrioli --version | grep -q -E \
+  '\(compiled [A-Z][a-z]{2} [ 0-9][0-9] [0-9]{4} [0-9]{2}:[0-9]{2}:[0-9]{2}\)$' ||
+  {
+    echo "FAIL: --version does not show a compile date and time"
+    exit 1
+  }
+echo "ok: --version shows the compile date and time"
+# 3. A hostile file must not get any escape or control character through.
+for style in dark notty; do
+  CLICOLOR_FORCE=1 ./mdrioli -s "$style" -w 60 tests/hostile.md |
+    python3 -I tests/no_injection.py
+done
+# 3c. Shell completions and the man page agree with the program.
+sh tests/completion.sh
+# 4. Limits: a style file with absurd numbers (found by AFL++, it used to hang),
+#    a huge width, and endless input must all end quickly.
+# shellcheck disable=SC2016 # the backticks are Markdown, not a command
+printf -- '- a\n  - b\n\n```\ncode\n```\n' >"${TMPDIR:-/tmp}/mdrioli-limits.md"
+# `cmd && echo ok` would not stop the script when cmd fails (set -e ignores
+# the left side of &&), so every check below says FAIL and exits itself.
+if limit 10 ./mdrioli -s tests/huge-numbers.json \
+  "${TMPDIR:-/tmp}/mdrioli-limits.md" >/dev/null; then
+  echo "ok: huge style numbers are clamped"
+else
+  echo "FAIL: huge style numbers hung or failed"
+  exit 1
+fi
+if limit 10 ./mdrioli -w 18446744073709551615 -s notty tests/sample.md \
+  >/dev/null; then
+  echo "ok: huge width is safe"
+else
+  echo "FAIL: huge width hung or failed"
+  exit 1
+fi
+# A table cell that wraps into ~700,000 lines. Looking each line up by its
+# number made this cost the square of the line count (a 1 MB cell took 11 s,
+# found by fuzzing, see SECURITY-AUDIT.md F7); it must be linear: ~0.3 s.
+python3 -I - >"${TMPDIR:-/tmp}/mdrioli-bigcell.md" <<'PY'
+columns = 12
+print("|" + "|".join(" h%d " % i for i in range(columns)) + "|")
+print("|" + "|".join("---" for _ in range(columns)) + "|")
+print("| " + "ab " * 700000 + "|" + "|".join(" y " for _ in range(columns - 1)) + "|")
+PY
+if limit 10 ./mdrioli -s notty -w 80 "${TMPDIR:-/tmp}/mdrioli-bigcell.md" \
+  >/dev/null; then
+  echo "ok: a huge table cell renders in linear time"
+else
+  rm -f "${TMPDIR:-/tmp}/mdrioli-bigcell.md"
+  echo "FAIL: a 2 MB table cell took more than 10 s (quadratic wrapping?)"
+  exit 1
+fi
+rm -f "${TMPDIR:-/tmp}/mdrioli-bigcell.md"
+if head -c 70000000 /dev/zero | limit 20 ./mdrioli -s notty - 2>/dev/null; then
+  echo "FAIL: input over 64 MiB was accepted"
+  exit 1
+else
+  echo "ok: input over 64 MiB is refused"
+fi
+rm -f "${TMPDIR:-/tmp}/mdrioli-limits.md"
+if command -v glow >/dev/null 2>&1; then
+  tmp=$(mktemp -d)
+  for style in dark light dracula tokyo-night pink; do
+    limit 20 env CLICOLOR_FORCE=1 COLORTERM=truecolor \
+      glow -s "$style" -w 60 tests/sample.md </dev/null >"$tmp/g.raw"
+    CLICOLOR_FORCE=1 COLORTERM=truecolor \
+      ./mdrioli -s "$style" -w 60 tests/sample.md >"$tmp/m.raw"
+    result=$(python3 -I tests/style_compare.py "$tmp/g.raw" "$tmp/m.raw" |
+      tail -1)
+    echo "style $style: $result"
+    case "$result" in
+      *"mismatches 0") ;;
+      *)
+        rm -rf "$tmp"
+        exit 1
+        ;;
+    esac
+  done
+  rm -rf "$tmp"
+else
+  echo "skip: glow not installed, colour comparison not run"
+fi
