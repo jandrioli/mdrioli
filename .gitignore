@@ -3,6 +3,11 @@
 /build/
 *.o
 
+# Fuzzing and test output
+fuzz-work/
+*.log
+core
+
 # Editor and system files
 .vscode/
 *.swp
