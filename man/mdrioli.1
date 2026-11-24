@@ -1,0 +1,394 @@
+.\" SPDX-License-Identifier: LGPL-3.0-or-later
+.\" Copyright (C) 2026 Carlos Andrioli <joao_andrioli@hotmail.com>
+.\"
+.\" The .TH line (version and date) is rewritten by tools/bump-version.sh.
+.TH MDRIOLI 1 "2026-11-24" "mdrioli 3.5.0" "User Commands"
+.SH NAME
+mdrioli \- render Markdown in the terminal, compatible with glow
+.SH SYNOPSIS
+.B mdrioli
+.RB [ \-\-style
+.IR STYLE ]
+.RB [ \-\-width
+.IR COLUMNS ]
+.RB [ \-\-pager ]
+.RI [ OPTIONS ]
+.RI [ SOURCE ]
+.br
+.B mdrioli
+.RB { config | completion | help }
+.RI [ ARGUMENT ]
+.SH DESCRIPTION
+.B mdrioli
+reads a Markdown document and prints it to the terminal with colours, word
+wrapping, tables and clickable links.
+It is a reimplementation of
+.BR glow (1)
+version 3.0 in plain C.
+Its commands, flags, exit codes and colours follow glow, so scripts and muscle
+memory carry over.
+.PP
+The main reason it exists is to look at files you do not trust.
+The program strips every control character from the text before printing it,
+so a hostile Markdown file cannot move the cursor, change the window title or
+send commands to the terminal.
+See
+.B SECURITY
+below.
+.PP
+With no
+.I SOURCE
+and standard input not a terminal, the document is read from standard input.
+With no
+.I SOURCE
+on a terminal, glow would open its file browser; mdrioli does not have one
+and prints an error.
+.SH SOURCES
+.I SOURCE
+is one of:
+.TP
+.I FILE
+A Markdown file.
+.TP
+.B \-
+Standard input.
+.TP
+.I http://\&...\& or https://\&...
+A web page, fetched with
+.BR curl (1).
+.TP
+.BI github.com/ OWNER / REPO
+The README of a GitHub repository.
+.TP
+.BI gitlab.com/ OWNER / REPO
+The README of a GitLab repository.
+.PP
+Input larger than 64 MiB is refused.
+A fetch is stopped after 20 seconds or 20 MB, and only the http and https
+protocols are allowed, including after redirects.
+A directory is not supported (glow opens its file browser there).
+.SH OPTIONS
+.TP
+.BR \-s ", " \-\-style " \fISTYLE\fR"
+Style name or the path of a JSON style file.
+The default is
+.BR auto .
+See
+.BR STYLES .
+.TP
+.BR \-w ", " \-\-width " \fICOLUMNS\fR"
+Word-wrap at this width.
+0 turns wrapping off.
+Without this flag the width is the terminal width, at most 120, or 80 when it
+cannot be found.
+As in glow, the width counts the margins: the text is two columns narrower.
+.TP
+.BR \-p ", " \-\-pager
+Display the result through a pager.
+The pager is the command in
+.BR PAGER ,
+or
+.B less \-r
+if that is not set.
+.TP
+.BR \-n ", " \-\-preserve\-new\-lines
+Accepted for compatibility.
+It changes nothing: like glow, mdrioli already keeps the line breaks of the
+source.
+.TP
+.BR \-t ", " \-\-tui
+Open glow's TUI (file browser).
+Accepted, but mdrioli has no TUI: it prints an error and exits with status 1.
+.TP
+.BR \-a ", " \-\-all
+Show system files in the TUI.
+Same as
+.BR \-\-tui .
+.TP
+.BR \-l ", " \-\-line\-numbers
+Show line numbers in the TUI.
+Same as
+.BR \-\-tui .
+.TP
+.BI \-\-config " FILE"
+Use this config file instead of the default.
+See
+.BR CONFIGURATION .
+.TP
+.BR \-h ", " \-\-help
+Print the help text.
+.TP
+.BR \-v ", " \-\-version
+Print the version and the date and time it was compiled.
+.SS Extra options (not in glow)
+.TP
+.B \-\-gradient
+Colour the headings with a gradient of hues.
+.TP
+.B \-\-live
+Open an animated full-screen view: the colours shift continuously and the
+edges fade out as a light haze.
+Keys:
+.B q
+quit,
+.BR j / k
+or the arrow keys scroll,
+.B space
+and
+.B b
+page down and up,
+.B g
+and
+.B G
+go to the top and the bottom.
+It needs a terminal on both standard input and standard output.
+.TP
+.B \-\-no\-haze
+With
+.BR \-\-live ,
+keep the edges clear.
+.TP
+.B \-\-no\-links
+Do not print clickable (OSC 8) hyperlinks.
+The address of each link is still shown after its text.
+.SH COMMANDS
+.TP
+.B config
+Open the config file in
+.BR EDITOR .
+The file, with a short template, is created if it is missing.
+If
+.B EDITOR
+is not set, the file is still created, but mdrioli then exits with an error
+that names it.
+.TP
+.BR completion " {" bash | zsh | fish | powershell }
+Print a completion script for that shell.
+With no shell, print its help.
+.TP
+.BR help " [\fICOMMAND\fR]"
+Print the help text of mdrioli or of one command.
+.SH STYLES
+A style is a set of colours and layout rules for each Markdown element.
+.B auto
+(the default) picks
+.B dark
+or
+.B light
+on a terminal, using the last number of
+.BR COLORFGBG ,
+and
+.B notty
+when the output is not a terminal.
+.PP
+Built-in styles:
+.BR ascii ,
+.BR dark ,
+.BR dracula ,
+.BR light ,
+.BR notty ,
+.B pink
+and
+.BR tokyo\-night .
+.B notty
+and
+.B ascii
+produce plain text with no colour codes.
+.PP
+A style can also be any JSON file in glow's (glamour's) style format, for
+example one of the files in the
+.B themes
+directory of the source.
+A value is taken as a file path when it contains a
+.B /
+or ends in
+.BR .json ;
+any other value must be a built-in name, or mdrioli exits with an error.
+Numbers in a style file are limited to safe values.
+.PP
+On a terminal that reports
+.B COLORTERM=truecolor
+or
+.BR 24bit ,
+colours are 24-bit.
+On any other terminal they are mapped to the 256-colour palette.
+.SH CONFIGURATION
+The config file is
+.I $XDG_CONFIG_HOME/mdrioli/mdrioli.yml
+or, if that variable is empty,
+.IR ~/.config/mdrioli/mdrioli.yml .
+It is a flat list of
+.I key: value
+lines, with
+.B #
+starting a comment.
+Three keys are used; all others are ignored:
+.TP
+.B style
+Style name or JSON path, as for
+.BR \-\-style .
+.TP
+.B width
+Word-wrap width, as for
+.BR \-\-width .
+.TP
+.B pager
+.B true
+to always use the pager.
+.PP
+A flag on the command line always wins over the file.
+A missing file is not an error.
+.SH ENVIRONMENT
+.TP
+.B NO_COLOR
+If set, never print colours.
+.TP
+.B CLICOLOR_FORCE
+If set and not
+.BR 0 ,
+print colours even when the output is a pipe.
+.TP
+.B COLORTERM
+.B truecolor
+or
+.B 24bit
+enables 24-bit colours.
+.TP
+.B COLORFGBG
+Used by the
+.B auto
+style to tell a light background from a dark one.
+.TP
+.B PAGER
+The pager for
+.BR \-\-pager .
+It is run through the shell, so it may contain arguments.
+.TP
+.B EDITOR
+The editor for
+.BR "mdrioli config" .
+.TP
+.B XDG_CONFIG_HOME
+Where the config file is looked up.
+.PP
+The
+.B GLAMOUR_STYLE
+variable is not read, which matches glow 3.0.
+.SH EXIT STATUS
+.TP
+.B 0
+Success, including help and version.
+.TP
+.B 1
+Any error: an unknown flag, a missing or unreadable file, a failed fetch,
+input over the size limit, an unknown style, or a feature that is not
+implemented.
+The message is printed to standard error as
+.RI \(lqError:\ message \(rq.
+.SH FILES
+.TP
+.I ~/.config/mdrioli/mdrioli.yml
+The default config file.
+.SH SECURITY
+What mdrioli does with an untrusted document:
+.IP \(bu 2
+Every control character in the text (C0, DEL and the 8-bit C1 range) is
+removed.
+A numeric character reference to a control character (for example
+.BR &#27; )
+is shown as the literal text and is never turned into the character.
+The only escape sequences in the output are the colour codes and the
+hyperlinks that mdrioli itself writes.
+.IP \(bu 2
+HTML tags and comments in the Markdown are removed; the text between tags is
+kept.
+.IP \(bu 2
+Input size, table width and style numbers have fixed limits, so a document
+cannot use all the memory or hang the program.
+.IP \(bu 2
+URLs are fetched by running
+.BR curl (1)
+directly, never through a shell, with the protocols limited to http and https.
+.PP
+What it does not do:
+.IP \(bu 2
+It does not run in a sandbox yet (a seccomp and Landlock filter is planned).
+.IP \(bu 2
+It does not remove Unicode bidirectional controls, and the text of a link can
+say something different from its address.
+The address is always printed so you can check it.
+.IP \(bu 2
+The Markdown parser (md4c) is third-party code.
+.PP
+The audit, the tools used and the known limits are in the file
+.I SECURITY\-AUDIT.md
+of the source.
+.SH DIFFERENCES FROM GLOW
+.IP \(bu 2
+No TUI (file browser): a directory, or no argument on a terminal, is an error.
+.IP \(bu 2
+Wrapped lines inside lists and quotes keep a hanging indent, and wrapped
+quote lines keep their bar.
+glow drops both.
+.IP \(bu 2
+Extra options:
+.BR \-\-gradient ,
+.BR \-\-live ,
+.B \-\-no\-haze
+and
+.BR \-\-no\-links ;
+the
+.B gitlab.com
+shorthand.
+.PP
+Colours are identical to glow 3.0 for the dark, light, dracula, tokyo-night
+and pink styles.
+.SH EXAMPLES
+Show a file, wrapped at 100 columns:
+.PP
+.RS
+.nf
+mdrioli \-w 100 README.md
+.fi
+.RE
+.PP
+Read a file you do not trust, without any colour:
+.PP
+.RS
+.nf
+mdrioli \-s notty suspicious.md
+.fi
+.RE
+.PP
+Show the README of a repository through a pager:
+.PP
+.RS
+.nf
+mdrioli \-p github.com/charmbracelet/glow
+.fi
+.RE
+.PP
+Read from a pipe:
+.PP
+.RS
+.nf
+curl \-s https://example.org/notes.md | mdrioli \-
+.fi
+.RE
+.PP
+Install the bash completion for the current user:
+.PP
+.RS
+.nf
+mdrioli completion bash > ~/.local/share/bash\-completion/completions/mdrioli
+.fi
+.RE
+.SH SEE ALSO
+.BR glow (1),
+.BR curl (1),
+.BR less (1)
+.SH AUTHOR
+Carlos Andrioli <joao_andrioli@hotmail.com>.
+.SH LICENSE
+LGPL-3.0-or-later.
+The vendored Markdown parser md4c is under the MIT licence.
