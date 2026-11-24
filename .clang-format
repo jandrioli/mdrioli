@@ -1,0 +1,16 @@
+# C/C++ layout (see CODING.md section 3)
+BasedOnStyle: LLVM
+IndentWidth: 4
+UseTab: Never
+ColumnLimit: 80
+BreakBeforeBraces: Linux
+AllowShortIfStatementsOnASingleLine: Never
+AllowShortLoopsOnASingleLine: false
+AllowShortFunctionsOnASingleLine: None
+AllowShortCaseLabelsOnASingleLine: false
+AllowShortBlocksOnASingleLine: Never
+SpaceBeforeParens: ControlStatements
+PointerAlignment: Right
+IndentCaseLabels: true
+InsertBraces: true
+SortIncludes: CaseSensitive
