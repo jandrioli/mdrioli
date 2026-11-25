@@ -1,0 +1,132 @@
+# SPDX-License-Identifier: LGPL-3.0-or-later
+# Copyright (C) 2026 Carlos Andrioli <joao_andrioli@hotmail.com>
+#
+# Project-specific Semgrep rules for C. The registry rulesets (p/c,
+# p/trailofbits, p/security-audit) run only a couple of C rules, so these
+# cover the classic C footguns. Test with:
+#   semgrep --test --config tools/semgrep/mdrioli-c.yaml tools/semgrep
+rules:
+  - id: mdrioli-unbounded-string-function
+    languages: [c]
+    severity: ERROR
+    message: >-
+      $F has no length limit. Use snprintf, memcpy with a checked length or
+      sb_add_* instead (CERT STR31-C).
+    pattern-either:
+      - pattern: strcpy(...)
+      - pattern: strcat(...)
+      - pattern: sprintf(...)
+      - pattern: vsprintf(...)
+      - pattern: gets(...)
+      - pattern: stpcpy(...)
+    metadata: {cwe: "CWE-120"}
+
+  - id: mdrioli-strncpy-family
+    languages: [c]
+    severity: WARNING
+    message: >-
+      strncpy/strncat do not guarantee a terminating NUL (strncpy) or are easy
+      to size wrongly (strncat). Use snprintf or sb_add.
+    pattern-either:
+      - pattern: strncpy(...)
+      - pattern: strncat(...)
+    metadata: {cwe: "CWE-170"}
+
+  - id: mdrioli-format-string-not-literal
+    languages: [c]
+    severity: WARNING
+    message: >-
+      The format string is not a literal. If it can contain user data this is
+      a format-string vulnerability (CWE-134); check where it comes from.
+    patterns:
+      - pattern-either:
+          - pattern: printf($FMT, ...)
+          - pattern: fprintf($S, $FMT, ...)
+          - pattern: snprintf($B, $N, $FMT, ...)
+          - pattern: syslog($P, $FMT, ...)
+      - pattern-not: printf("...", ...)
+      - pattern-not: fprintf($S, "...", ...)
+      - pattern-not: snprintf($B, $N, "...", ...)
+      - pattern-not: syslog($P, "...", ...)
+    metadata: {cwe: "CWE-134"}
+
+  - id: mdrioli-command-execution
+    languages: [c]
+    severity: WARNING
+    message: >-
+      $F runs a program. Confirm its arguments never carry file or network
+      data, and that a shell is not involved for untrusted values.
+    pattern-either:
+      - pattern: system(...)
+      - pattern: popen(...)
+      - pattern: execl(...)
+      - pattern: execlp(...)
+      - pattern: execv(...)
+      - pattern: execvp(...)
+    metadata: {cwe: "CWE-78"}
+
+  - id: mdrioli-number-parsing-no-check
+    languages: [c]
+    severity: WARNING
+    message: >-
+      atoi/atol/atof cannot report errors. Use strtoul/strtol and check end
+      pointer and errno (CERT ERR34-C).
+    pattern-either:
+      - pattern: atoi(...)
+      - pattern: atol(...)
+      - pattern: atoll(...)
+      - pattern: atof(...)
+    metadata: {cwe: "CWE-190"}
+
+  - id: mdrioli-allocation-size-multiplication
+    languages: [c]
+    severity: WARNING
+    message: >-
+      The allocation size is a multiplication that can overflow size_t. Use
+      calloc(count, size) or check for overflow first (CERT MEM07-C).
+    pattern-either:
+      - pattern: malloc($A * $B)
+      - pattern: realloc($P, $A * $B)
+    metadata: {cwe: "CWE-190"}
+
+  - id: mdrioli-realloc-overwrites-pointer
+    languages: [c]
+    severity: ERROR
+    message: >-
+      "$P = realloc($P, ...)" loses the old block when realloc fails (leak and
+      NULL dereference). Assign to a temporary first.
+    pattern: $P = realloc($P, ...);
+    metadata: {cwe: "CWE-401"}
+
+  - id: mdrioli-insecure-temp-file
+    languages: [c]
+    severity: ERROR
+    message: $F creates a predictable temporary name (race). Use mkstemp.
+    pattern-either:
+      - pattern: tmpnam(...)
+      - pattern: tempnam(...)
+      - pattern: mktemp(...)
+    metadata: {cwe: "CWE-377"}
+
+  - id: mdrioli-environment-input
+    languages: [c]
+    severity: INFO
+    message: >-
+      Environment input: review where this value ends up (path, command,
+      format string).
+    pattern: getenv(...)
+    metadata: {cwe: "CWE-807"}
+
+  - id: mdrioli-unbounded-scanf
+    languages: [c]
+    severity: ERROR
+    message: scanf-family with %s and no width writes past the buffer.
+    patterns:
+      - pattern-either:
+          - pattern: scanf($FMT, ...)
+          - pattern: sscanf($S, $FMT, ...)
+          - pattern: fscanf($F, $FMT, ...)
+      - metavariable-regex:
+          metavariable: $FMT
+          regex: '^"([^"%]|%[^s])*%s'
+    metadata: {cwe: "CWE-120"}
