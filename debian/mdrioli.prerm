@@ -1,0 +1,19 @@
+#!/bin/sh
+# Removes mdrioli from the "markdown-viewer" alternatives when it goes away.
+set -e
+
+case "$1" in
+  remove | deconfigure)
+    update-alternatives --remove markdown-viewer /usr/bin/mdrioli
+    ;;
+  upgrade | failed-upgrade)
+    ;;
+  *)
+    echo "prerm called with unknown argument '$1'" >&2
+    exit 1
+    ;;
+esac
+
+#DEBHELPER#
+
+exit 0

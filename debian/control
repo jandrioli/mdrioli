@@ -1,0 +1,23 @@
+Source: mdrioli
+Section: text
+Priority: optional
+Maintainer: Carlos Andrioli <joao_andrioli@hotmail.com>
+Build-Depends: debhelper-compat (= 13), python3
+Standards-Version: 4.7.0
+Rules-Requires-Root: no
+
+Package: mdrioli
+Architecture: any
+Depends: ${shlibs:Depends}, ${misc:Depends}
+Recommends: curl
+Suggests: less
+Description: render Markdown in the terminal, compatible with glow
+ mdrioli reads a Markdown file (or a web page, or a GitHub or GitLab
+ repository) and prints it in the terminal with colours, tables, wrapped
+ lines and links. It is a small program in plain C with no libraries beyond
+ the C library, built to be a drop-in replacement for glow 3.0 and to be safe
+ on files that may be hostile.
+ .
+ It supports the glamour styles (dark, light, dracula, tokyo-night, pink,
+ notty, ascii), a pager, a config file, and completions for bash, zsh and
+ fish.

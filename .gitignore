@@ -13,6 +13,13 @@ core
 *.swp
 .DS_Store
 
+# Debian packaging output (created by debuild)
+debian/.debhelper/
+debian/mdrioli/
+debian/files
+debian/*.substvars
+debian/*.debhelper.log
+
 # Third-party test corpora: licences not checked yet (see md-bulk/SOURCES.md)
 /md-bulk/spec/
 /md-bulk/fixtures-markdown-it/

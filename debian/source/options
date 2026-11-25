@@ -1,0 +1,2 @@
+# Files that are in the working folder but not part of the source package.
+extend-diff-ignore = "(^|/)(mdrioli|build|md-bulk)(/|$)"
