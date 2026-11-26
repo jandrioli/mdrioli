@@ -1,0 +1,189 @@
+<!--
+SPDX-License-Identifier: LGPL-3.0-or-later
+Copyright (C) 2026 Carlos Andrioli <joao_andrioli@hotmail.com>
+-->
+
+# Security audit of mdrioli
+
+> The program was called `mdview` when this audit was done (2026-11-24) and was
+> renamed `mdrioli` afterwards. Tool output and file names in the audit refer to
+> the new name; the findings and numbers are unchanged.
+
+Date: 2026-11-24. Scope: everything in this folder except `src/md4c/` (third party, unchanged). 
+Version audited: the source as of 2026-11-24 (it reported itself as 1.0.0 then).
+
+mdrioli exists to view **sensitive and untrusted files safely**, so this audit
+looked at one question: *can a hostile Markdown file, style file, config file or
+URL make mdrioli do something the user did not ask for?* 
+It was done by an AI driven by Carlos, with the tools below. 
+Read "What this audit did not do" before relying on it.
+
+## Summary
+
+| | |
+|---|---|
+| Real findings | **7** (3 medium, 4 low), all fixed and covered by a regression test |
+| Hardening items | 3, done |
+| False positives (verified) | 16 tool findings in 8 groups, listed below |
+| Crashes found by 29.8 million fuzz executions (ASan + UBSan): 2.1 M in two short rounds, 27.7 M in one 4 h 47 min run | 0 |
+| Hangs found by fuzzing | 36 in two root causes: 2 from a style number (F2) and 34 from a huge table cell (F7). Both fixed; every saved hang file now renders in 0.23 s or less |
+| Memory errors or leaks found by valgrind (28 runs) | 0 |
+| Binary | Full RELRO, stack canary, NX, PIE, BIND_NOW, CET (IBT + SHSTK), no W+X, no banned libc imports |
+
+The most important result: **the README used to say "no escape sequence reaches
+the terminal", and that was false** (F1). It is fixed, and the claim is now
+backed by a test that fails on the old code.
+
+## Findings
+
+Severity is for the stated use (viewing an untrusted file in a terminal).
+
+| ID | Sev. | Finding | Found by | Status |
+|----|------|---------|----------|--------|
+| F1 | Medium | **C1 control characters passed through.** U+0080 to U+009F (for example U+009B = CSI, U+009D = OSC) were not removed from text, `&#155;` entities, link targets, code, tables or code blocks. A terminal that obeys 8-bit C1 controls could run escape sequences from a Markdown file (title change, cursor moves, and so on). ESC and the other C0 bytes were already removed. | Review of the sanitiser while reading `fx`/`textutil` for the escape-injection question; confirmed by a byte-level test | Fixed: `text_add_clean` and numeric entities drop C1; `tests/hostile.md` + `tests/no_injection.py` fail on the old binary and pass now |
+| F2 | Medium | **Denial of service by a style file.** `"level_indent": 44444444444444444444444444444444` (or a huge `margin`) made mdrioli try to print about 1.8e19 spaces: endless CPU and memory. | **AFL++** (2 hangs, 6 minutes in) | Fixed three ways: numbers from style files are clamped to 32; `sb_add_repeat` stops as soon as the buffer fails; every buffer has a 512 MiB cap. `tests/huge-numbers.json` |
+| F3 | Low | **Style-file tokens could carry control bytes.** Prefixes such as heading or bullet text were copied unfiltered, so a hostile style file could inject escape sequences. | Manual review (sharp-edges) | Fixed: tokens go through the same sanitiser |
+| F4 | Low | **Unbounded input.** `mdrioli /dev/zero` or an endless pipe grew memory until the process was killed. | Manual review (sharp-edges) | Fixed: input over 64 MiB is refused with a message |
+| F5 | Low | **curl could follow a redirect to another protocol**, and the `github.com/owner/repo` shorthand accepted characters that change the request (`?`, `#`, `%`, `..`). | Manual review (entry points) | Fixed: `--proto =http,https --proto-redir =http,https`; the repo part must be `[A-Za-z0-9._-]` with no `..` |
+| F6 | Low | **Config file created with `fopen(path, "w")`**: follows a symlink and overwrites. | Manual review | Fixed: `"wx"` (exclusive create) |
+| F7 | Medium | **Quadratic time in table rendering.** `wrap_line_at(lines, n)` searched the wrapped text from its start for every line number, and `render_row` called it once per line and column. A table cell that wraps into N lines therefore cost N squared: a 1 MB cell (about 181,000 lines) took 11 s, 600 KB took 3.6 s, and doubling the size quadrupled the time. The input cap is 64 MiB, so a hostile file could keep the program busy for hours. Availability only: no memory error, no output change. | **AFL++**, 4 h 47 min run (34 hangs, all about 1 MB with a table); `gprof` showed 88% of the time in `wrap_line_at` | Fixed: `wrap_next_line` walks the lines with a cursor per column (linear); the quadratic function was removed. `tests/run.sh` renders a 2 MB cell within 10 s (it fails on the old binary). Checked: 280 renderings of the `md-bulk` and `tests` files, with and without colour, are byte-identical before and after; ASan + UBSan clean on all 34 hang files |
+
+Hardening (not vulnerabilities): growth of the link table and the table-cell
+array checks for `size_t` overflow; a table never grows wider than 500 columns,
+so a huge `-w` cannot multiply output; the Makefile now asks explicitly for
+`-fstack-protector-strong -D_FORTIFY_SOURCE=2 -fPIE -fstack-clash-protection
+-fcf-protection` and `-pie -Wl,-z,relro,-z,now,-z,noexecstack`, so the
+protections do not depend on the distribution's compiler defaults.
+
+### Findings that were checked and rejected (false positives)
+
+| Source | Finding | Why it is not a bug |
+|--------|---------|---------------------|
+| Custom Semgrep rule | `printf(HELP_TEXT, path)` is not a literal | `HELP_TEXT` is a macro for a string literal with one `%s`; `path` is only the argument |
+| Custom Semgrep rule | `popen($PAGER)` | Intended and the same as glow; the environment is the user's own |
+| Custom Semgrep rule | `execlp($EDITOR)` in `mdrioli config` | Same: intended |
+| Custom Semgrep rule | `execlp("curl", ...)` | Fixed program name; the URL is one argument after `--`; no shell involved |
+| Custom Semgrep rule | `realloc(n * size)` in two places | Overflow is checked before (and now by a separate variable in `links.c`) |
+| Custom Semgrep rule | 8 `getenv` uses (INFO) | Reviewed one by one: `HOME`/`XDG_CONFIG_HOME` go into a bounded `snprintf`; `PAGER`/`EDITOR` run on purpose; `COLORTERM`, `COLORFGBG`, `CLICOLOR_FORCE`, `NO_COLOR` are only compared or parsed with `strtol` |
+| cppcheck | Possible NULL `value` in `set_width` | Not reachable (options that need a value always get one), but a guard was added anyway |
+| clang-tidy | `memcpy` "not null-terminated" in `set_image_format` | The destination is zero-initialised and the length is below its size |
+| Semgrep registry | 0 findings | Not a finding; but see the coverage note below |
+
+## What was run
+
+| Skill or tool | What it was used for | Result and honest notes |
+|---------------|----------------------|-------------------------|
+| **semgrep** (skill) | The skill covers both rule families. Trail of Bits: `p/trailofbits`. Semgrep's own: `p/security-audit`, `p/c`, `p/cwe-top-25`, `p/owasp-top-ten`. Then 10 custom C rules (`tools/semgrep/mdrioli-c.yaml`, tested 10/10) | Registry rulesets: 0 findings. **Coverage note:** they ran only 2 C rules each (`p/c` and `p/trailofbits`), which is why the custom rules were written. Custom rules: the findings above, all reviewed. Only one `semgrep` skill was available; the list had two names for it |
+| **semgrep** (CLI 1.186.0) | Runs the above, `--metrics=off` (nothing was uploaded) | `make semgrep` repeats it: 0 findings after review |
+| **sharp-edges** (skill) | Misuse and footgun review of the options, config and style APIs: zero/huge/negative values, dangerous defaults, silent failures, string-typed security values | F2, F3, F4, F6; defaults are safe (colour, links and haze can be turned off; no option disables sanitising) |
+| **entry-point-analyzer** (skill) | The skill is for smart contracts and says not to use it elsewhere. Used only as a method to list the attack surface by hand (table below) | No tool output; manual |
+| **differential-review** (skill) | Needs a git history to diff against; this folder is not a repository and the code is new. Its risk-first triage was applied to decide review order: `source.c`, `cli.c`, `theme*.c`, `textutil.c`, `render*.c` first | No diff-based findings possible. Not a substitute for a review of future changes |
+| **fp-check** (skill) | Each tool finding above was restated, traced from source to sink, and given a verdict | 7 true positives (F1 to F7), 16 false positives in 8 groups (the table above) |
+| **fuzzing-dictionary** (skill) | Dictionaries for Markdown tokens and for style-file keys (`tools/fuzz/*.dict`), including the control-character and entity cases | Helped reach the style parser; F2 was found with the JSON dictionary |
+| **fuzzing-obstacles** (skill) | Looked for checksums, time seeds and other blockers | None needed patching: no checksums, no randomness, no time dependence. The only environmental inputs (user config, terminal) are neutralised by the harness (`XDG_CONFIG_HOME`, output is not a terminal) |
+| **AFL++ 4.09c** | 2 rounds with ASan + UBSan: round 1 10 minutes, round 2 8 minutes (from round 1's corpus, on the fixed code), 4 targets each: Markdown plain, Markdown colour+gradient+unwrapped, style JSON (`-s FILE`), config file (`--config FILE`) | 2,101,721 executions, **0 crashes**; 2 hangs in round 1 (F2); 0 hangs in round 2. Edge coverage 1,500 to 2,900 of 8,763 instrumented edges per target. `tools/fuzz/run-afl.sh` reproduces it (`make fuzz`) |
+| **AFL++ 4.09c, long run** | 7 fuzzer instances (Markdown plain 2, Markdown colour 2, style JSON 2, config 1) with ASan + UBSan, started 2026-11-24 12:39 and stopped by hand after 4 h 47 min (17,250 s). The script was killed before it printed its final summary; the results here come from the fuzzers' own `fuzzer_stats` files and the saved hang files | 27,720,646 executions, **0 crashes**, 34 hangs, all F7. None in the style-file or config targets |
+| **ASan + UBSan on 32-bit ARM** | Tinker Board S (armv7l, Armbian, gcc 15.2): sanitizer build, 858 runs over the 143 Markdown files in the tree (plain and colour styles, widths 0, 40 and 100) plus every style file and the huge-width case; `make check` on the board | 0 errors. 32-bit `size_t` makes integer-overflow bugs likelier, so this was worth doing. Not fuzzed on the board. It found one non-security bug (see "Other bugs found while testing") |
+| **valgrind** 3.22 | memcheck with full leak check, 28 runs (14 documents x 2 option sets) | 0 errors, 0 leaks |
+| **checksec**, `readelf`, `nm` (binary-analysis-patterns skill) | Hardening and imports of the final binary | Full RELRO, canary, NX, PIE, BIND_NOW, CET; no W+X; imports only from libc; none of strcpy, sprintf, gets, system, atoi, tmpnam. 3 of 9 fortifiable calls fortified (the rest cannot be, size unknown at compile time). Review of `fork`, `execlp`, `popen`, `mkdir` use: see F5, F6 and the table above |
+| **clang-tidy**, **cppcheck**, **clang-format**, **gcc -W...** | Earlier work, repeated on the final code | 0 warnings (tidy, cppcheck warning/performance/portability, gcc), format clean |
+| **find-security-vulnerabilities-in-code** (Strix skill) | **Not used, by decision.** Strix needs Docker and an LLM API key and sends the source to a model provider; the project owner removed it and will not use it | Out of scope |
+
+### Other bugs found while testing (not security findings)
+
+| Bug | Found by | Fix |
+|-----|----------|-----|
+| `--width` was parsed with `strtoul`, which is 32 bits on armv7 and i386, so glow's 64-bit values (for example `18446744073709551615`) were rejected with an error there. No memory error and no security effect: the program refused the number instead of using it. | `tests/run.sh` ("huge width") on a Tinker Board S, 2026-11 | `strtoull`, and the value is clamped to the largest size the platform can address (`src/cli.c`, `src/main.c`). `make check` passes on the board and on x86-64 |
+
+## Attack surface (entry points)
+
+What a hostile party can control, and what stands between it and the terminal:
+
+| Entry point | Source | Protection |
+|-------------|--------|------------|
+| Markdown text (file, `-`, URL) | The file | md4c parser; every text type goes through `text_add_clean` (C0, DEL, C1 removed); entities decoded then checked; HTML tags and comments dropped, only their text shown; nesting capped (64 prefixes, 32 lists); input capped at 64 MiB |
+| Link and image targets | The file | Cleaned like text; shown as text and as OSC 8 hyperlinks (the link text can still mislead, see below) |
+| Style file (`-s FILE`) | A file someone gives you | Small JSON reader: size 1 MiB, nesting 16; colours validated; numbers clamped; tokens sanitised; unknown keys ignored |
+| Config file (`--config`, default under `~/.config/mdrioli`) | Your own file | Flat `key: value` reader; only `style`, `width`, `pager` (true/false) are used; created exclusively |
+| URL / `github.com/o/r` | The network | `curl` without a shell, `http(s)` only (also on redirects), 20 s limit, 20 MB limit; owner/repo characters restricted |
+| Command line | You | Same checks as glow; every number parsed with `strtoul` and checked |
+| Environment | You | `PAGER` and `EDITOR` run on purpose (as glow); `HOME`, `XDG_CONFIG_HOME` build bounded paths |
+| Keys in `--live` | You | Single-byte commands; raw mode restored on exit and on SIGINT/SIGTERM |
+| Output to a pager | mdrioli | Only colour codes and hyperlinks leave the program (`tests/no_injection.py` checks this) |
+
+## Known limits and accepted risks
+
+- **Terminals differ.** F1 was verified at the byte level (no C1 byte is
+  printed any more). Which terminals would have obeyed C1 controls was not
+  tested.
+- **A link can lie.** `[https://bank.example](http://evil.example)` shows the
+  first text and opens the second. Markdown allows this by design; mdrioli shows
+  the address after the text (outside tables, where it is a numbered footnote)
+  but a user can still be misled.
+- **Bidirectional text controls** (U+202A to U+202E, U+2066 to U+2069) are not
+  removed. In a terminal that implements bidi they can reorder text visually
+  ("Trojan Source"). Removing them would break right-to-left languages; a
+  strict mode could be added.
+- **The parser is third-party.** `src/md4c/` is unchanged and none of our
+  linters ran on it, but the fuzzers exercise it through mdrioli, and it is
+  instrumented.
+- **No sandbox.** mdrioli does not drop privileges (seccomp, Landlock) while
+  rendering a local file. This is the biggest missing protection and is
+  recorded as a TODO, with a plan, below.
+
+## What this audit did not do
+
+- **Fuzzing was still short:** 29.8 million executions in total (the longest run
+  was 4 h 47 min). It found one more bug (F7) that the short rounds could not,
+  which is the point: other slow paths may remain. Real fuzzing campaigns run
+  for days. Coverage was 1,500 to 2,900 of
+  8,763 instrumented edges. No persistent-mode or libFuzzer harness; no
+  structure-aware (grammar) fuzzing; the `--live` loop, the curl path and the
+  pager path were not fuzzed. Only x86-64 builds were fuzzed.
+- **No formal proof**; the tools find bugs, they do not show there are none.
+- **Platforms:** x86-64 Linux (glibc and musl) and one 32-bit ARM board were
+  tested. macOS, the BSDs, arm64 and Windows were not (the CI jobs for the first
+  three are written and have never run).
+
+
+## TODO
+
+- [ ] **TODO: sandbox the render step (Landlock, then seccomp).** Not started,
+  no budget at the moment. The plan, so it can be picked up later:
+  - [ ] Read everything that needs privileges first (arguments, config, style,
+        the whole input, any URL via the separate `curl` helper); then call
+        `prctl(PR_SET_NO_NEW_PRIVS)` and sandbox the rendering only.
+  - [ ] **Landlock** (kernel 5.13 or newer; this machine has ABI 4): allow no
+        file access at all during rendering and, with ABI 4, no TCP connect or
+        bind. Best effort: warn and continue on a kernel without it.
+  - [ ] **seccomp** allowlist for the render step, kill on any violation. A
+        trace of rendering a local file shows about 22 system calls (`read`,
+        `write` on fds 1 and 2 only, `close`, `fstat`, `mmap`, `mprotect`,
+        `munmap`, `brk`, `ioctl` for the terminal width, `getrandom`, ...).
+        Decide: `libseccomp` (handles per-architecture numbers, adds a
+        dependency) or a hand-written filter (no dependency, one syscall table
+        per CPU architecture).
+  - [ ] Run the renderer as a sandboxed child writing to a pipe, so `-p` (pager)
+        and `mdrioli config` (editor) stay outside the sandbox.
+  - [ ] A larger second allowlist for `--live` (`select`, terminal settings,
+        `clock_gettime`).
+  - [ ] Test on a second distribution (newer glibc uses other system calls);
+        provide `--no-sandbox` or an environment variable for debugging.
+  - [ ] Compile the sandbox out of the AFL++ and ASan builds.
+  - [ ] A self-test that tries `open("/etc/passwd")` and `connect()` after the
+        sandbox is on and checks that the process is killed.
+  - Effort estimate: Landlock a few hours (about 80 lines); seccomp about a day
+    with testing; about 150 to 250 lines of C in a new `src/sandbox.c`.
+  - Value: if a memory bug is ever found in the parser, code running in the
+    renderer could not start programs, open other files or send a sensitive
+    file's contents anywhere.
+
+## Reproduce
+
+```bash
+make check      # golden output, glow colour comparison, hostile-file, limits
+make semgrep    # custom rule tests + scan of src/
+make fuzz       # 5 minutes of AFL++ on 4 targets (needs afl++ and clang)
+valgrind -q --leak-check=full --error-exitcode=9 ./mdrioli -s dark tests/sample.md
+checksec --file=./mdrioli
+```
