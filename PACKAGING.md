@@ -18,7 +18,7 @@ Building from source without packaging is in [`BUILDING.md`](BUILDING.md).
 |------|--------------|
 | `control` | Package name, build dependencies (`debhelper-compat (= 13)`, `python3` for `make check`), description, `Architecture: any` |
 | `rules` | Three useful lines: `dh $@`, hardening flags on, and `PREFIX=/usr` for the install (the Makefile defaults to `/usr/local`) |
-| `changelog` | Version `5.6.0-1~noble1`. The `-1` is the packaging revision; `~noble1` makes it sort below the same version built for a later series |
+| `changelog` | Version `5.6.1-1~noble1`. The `-1` is the packaging revision; `~noble1` makes it sort below the same version built for a later series |
 | `copyright` | LGPL-3.0-or-later for mdrioli; MIT (Expat) for the vendored `src/md4c/` and the glamour theme files |
 | `mdrioli.postinst`, `mdrioli.prerm` | Register and remove mdrioli as a candidate for the generic command `markdown-viewer` (see "Alternatives" below) |
 | `source/format` | `3.0 (quilt)`: a pristine upstream tarball plus a `debian/` tarball |
@@ -61,38 +61,36 @@ declared build dependencies; this catches a missing `Build-Depends`).
 
 ## Step 3: make the upstream tarball
 
-The source package needs a tarball named `mdrioli_5.6.0.orig.tar.gz` that
-unpacks to `mdrioli-5.6.0/`, without the `debian/` folder, the binary or the
-test corpora. There is no `make dist` yet, so by hand, from the folder that
-contains the repository:
+The source package needs a tarball named `mdrioli_5.6.1.orig.tar.gz` that
+unpacks to `mdrioli-5.6.1/`, without the `debian/` folder, the binary or the
+test corpora. `make dist` builds it from the version in `src/VERSION.h`:
 
 ```sh
-cd ..
-mkdir -p pkg && cp -a mdrioli pkg/mdrioli-5.6.0 && cd pkg
-rm -rf mdrioli-5.6.0/debian mdrioli-5.6.0/mdrioli mdrioli-5.6.0/build \
-       mdrioli-5.6.0/md-bulk mdrioli-5.6.0/.git
-tar czf mdrioli_5.6.0.orig.tar.gz mdrioli-5.6.0
+make dist                       # writes dist/mdrioli_5.6.1.orig.tar.gz
 ```
 
-Then put the repository's `debian/` folder into the unpacked tree:
+The tarball is reproducible (sorted names, fixed owner and mtime), so running
+it again gives the same bytes. `dpkg-buildpackage` looks for the tarball one
+folder above the source tree, so build in a scratch folder:
 
 ```sh
-tar xzf mdrioli_5.6.0.orig.tar.gz
-cp -a ../mdrioli/debian mdrioli-5.6.0/
-cd mdrioli-5.6.0
+mkdir -p ../pkg && cp dist/mdrioli_5.6.1.orig.tar.gz ../pkg/
+cd ../pkg && tar xzf mdrioli_5.6.1.orig.tar.gz
+cp -a ../mdrioli/debian mdrioli-5.6.1/
+cd mdrioli-5.6.1
 ```
 
 Use the **same** `.orig.tar.gz` for every upload of the same upstream version.
-Launchpad refuses a changed tarball under an existing name. (A `make dist`
-target, or a `git archive` from a tagged release, would replace these steps.)
+Launchpad refuses a changed tarball under an existing name. Bump the version
+with `make bump-patch` (and friends) for a new upstream release.
 
 ## Step 4: build and test locally
 
 ```sh
 debuild -us -uc                 # binary build, unsigned; runs make and make check
-lintian ../mdrioli_5.6.0-1~noble1_*.deb
-dpkg -c ../mdrioli_5.6.0-1~noble1_*.deb     # list the files
-sudo apt install ../mdrioli_5.6.0-1~noble1_*.deb && mdrioli --version
+lintian ../mdrioli_5.6.1-1~noble1_*.deb
+dpkg -c ../mdrioli_5.6.1-1~noble1_*.deb     # list the files
+sudo apt install ../mdrioli_5.6.1-1~noble1_*.deb && mdrioli --version
 ```
 
 Expected files: `/usr/bin/mdrioli`, the man page, and the bash, zsh and fish
@@ -102,7 +100,7 @@ completions.
 
 ```sh
 debuild -S -sa                  # source package, signed with your key
-dput ppa:yourname/mdrioli ../mdrioli_5.6.0-1~noble1_source.changes
+dput ppa:yourname/mdrioli ../mdrioli_5.6.1-1~noble1_source.changes
 ```
 
 Launchpad emails you when the upload is accepted or rejected. You upload the
@@ -115,8 +113,8 @@ One upload per Ubuntu series. Change the version suffix and the series name in
 `debian/changelog` each time, and use the same `.orig.tar.gz`:
 
 ```sh
-dch -v 5.6.0-1~noble1 -D noble  "Build for noble."
-dch -v 5.6.0-1~resolute1 -D resolute "Build for 26.04."
+dch -v 5.6.1-1~noble1 -D noble  "Build for noble."
+dch -v 5.6.1-1~resolute1 -D resolute "Build for 26.04."
 ```
 
 (Check the series code names on Launchpad; 24.04 is `noble`.) A version
@@ -207,7 +205,7 @@ Rules to keep:
 
 ## Order that works
 
-1. Publish the repository, tag `v5.6.0`.
+1. Publish the repository, tag `v5.6.1`.
 2. Test `debuild` locally, then in an `sbuild` chroot; clean up `lintian`.
 3. Accounts and keys (step 1).
 4. Upload to the PPA for one series; read the build logs on every architecture.

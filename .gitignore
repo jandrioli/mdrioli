@@ -24,3 +24,4 @@ debian/*.debhelper.log
 /md-bulk/spec/
 /md-bulk/fixtures-markdown-it/
 /md-bulk/real-world/
+/dist/
