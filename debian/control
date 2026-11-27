@@ -3,7 +3,7 @@ Section: text
 Priority: optional
 Maintainer: Carlos Andrioli <joao_andrioli@hotmail.com>
 Build-Depends: debhelper-compat (= 13), python3
-Standards-Version: 4.7.0
+Standards-Version: 4.6.2
 Rules-Requires-Root: no
 
 Package: mdrioli

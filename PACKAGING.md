@@ -18,7 +18,7 @@ Building from source without packaging is in [`BUILDING.md`](BUILDING.md).
 |------|--------------|
 | `control` | Package name, build dependencies (`debhelper-compat (= 13)`, `python3` for `make check`), description, `Architecture: any` |
 | `rules` | Three useful lines: `dh $@`, hardening flags on, and `PREFIX=/usr` for the install (the Makefile defaults to `/usr/local`) |
-| `changelog` | Version `5.6.2-1~noble1`. The `-1` is the packaging revision; `~noble1` makes it sort below the same version built for a later series |
+| `changelog` | Version `5.6.3-1~noble1`. The `-1` is the packaging revision; `~noble1` makes it sort below the same version built for a later series |
 | `copyright` | LGPL-3.0-or-later for mdrioli; MIT (Expat) for the vendored `src/md4c/` and the glamour theme files |
 | `mdrioli.postinst`, `mdrioli.prerm` | Register and remove mdrioli as a candidate for the generic command `markdown-viewer` (see "Alternatives" below) |
 | `source/format` | `3.0 (quilt)`: a pristine upstream tarball plus a `debian/` tarball |
@@ -61,12 +61,12 @@ declared build dependencies; this catches a missing `Build-Depends`).
 
 ## Step 3: make the upstream tarball
 
-The source package needs a tarball named `mdrioli_5.6.2.orig.tar.gz` that
-unpacks to `mdrioli-5.6.2/`, without the `debian/` folder, the binary or the
+The source package needs a tarball named `mdrioli_5.6.3.orig.tar.gz` that
+unpacks to `mdrioli-5.6.3/`, without the `debian/` folder, the binary or the
 test corpora. `make dist` builds it from the version in `src/VERSION.h`:
 
 ```sh
-make dist                       # writes dist/mdrioli_5.6.2.orig.tar.gz
+make dist                       # writes dist/mdrioli_5.6.3.orig.tar.gz
 ```
 
 The tarball is reproducible (sorted names, fixed owner and mtime), so running
@@ -74,10 +74,10 @@ it again gives the same bytes. `dpkg-buildpackage` looks for the tarball one
 folder above the source tree, so build in a scratch folder:
 
 ```sh
-mkdir -p ../pkg && cp dist/mdrioli_5.6.2.orig.tar.gz ../pkg/
-cd ../pkg && tar xzf mdrioli_5.6.2.orig.tar.gz
-cp -a ../mdrioli/debian mdrioli-5.6.2/
-cd mdrioli-5.6.2
+mkdir -p ../pkg && cp dist/mdrioli_5.6.3.orig.tar.gz ../pkg/
+cd ../pkg && tar xzf mdrioli_5.6.3.orig.tar.gz
+cp -a ../mdrioli/debian mdrioli-5.6.3/
+cd mdrioli-5.6.3
 ```
 
 Use the **same** `.orig.tar.gz` for every upload of the same upstream version.
@@ -88,9 +88,9 @@ with `make bump-patch` (and friends) for a new upstream release.
 
 ```sh
 debuild -us -uc                 # binary build, unsigned; runs make and make check
-lintian ../mdrioli_5.6.2-1~noble1_*.deb
-dpkg -c ../mdrioli_5.6.2-1~noble1_*.deb     # list the files
-sudo apt install ../mdrioli_5.6.2-1~noble1_*.deb && mdrioli --version
+lintian ../mdrioli_5.6.3-1~noble1_*.deb
+dpkg -c ../mdrioli_5.6.3-1~noble1_*.deb     # list the files
+sudo apt install ../mdrioli_5.6.3-1~noble1_*.deb && mdrioli --version
 ```
 
 Expected files: `/usr/bin/mdrioli`, the man page, and the bash, zsh and fish
@@ -100,7 +100,7 @@ completions.
 
 ```sh
 debuild -S -sa                  # source package, signed with your key
-dput ppa:yourname/mdrioli ../mdrioli_5.6.2-1~noble1_source.changes
+dput ppa:yourname/mdrioli ../mdrioli_5.6.3-1~noble1_source.changes
 ```
 
 Launchpad emails you when the upload is accepted or rejected. You upload the
@@ -113,8 +113,8 @@ One upload per Ubuntu series. Change the version suffix and the series name in
 `debian/changelog` each time, and use the same `.orig.tar.gz`:
 
 ```sh
-dch -v 5.6.2-1~noble1 -D noble  "Build for noble."
-dch -v 5.6.2-1~resolute1 -D resolute "Build for 26.04."
+dch -v 5.6.3-1~noble1 -D noble  "Build for noble."
+dch -v 5.6.3-1~resolute1 -D resolute "Build for 26.04."
 ```
 
 (Check the series code names on Launchpad; 24.04 is `noble`.) A version
@@ -205,7 +205,7 @@ Rules to keep:
 
 ## Order that works
 
-1. Publish the repository, tag `v5.6.2`.
+1. Publish the repository, tag `v5.6.3`.
 2. Test `debuild` locally, then in an `sbuild` chroot; clean up `lintian`.
 3. Accounts and keys (step 1).
 4. Upload to the PPA for one series; read the build logs on every architecture.
