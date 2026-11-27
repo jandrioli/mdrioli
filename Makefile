@@ -83,26 +83,13 @@ bump-patch bump-minor bump-major:
 	tools/bump-version.sh $(patsubst bump-%,%,$@)
 
 # Upstream tarball for packaging: dist/mdrioli_<version>.orig.tar.gz, which
-# unpacks to mdrioli-<version>/. It leaves out debian/, the built binary, build/,
-# md-bulk/ (test corpora), dist/ and VCS data. Name and layout are what
-# dpkg-source expects. Sorted names, fixed owner and a fixed mtime (DIST_MTIME,
-# default: src/VERSION.h) keep the tarball byte-identical on every run, since Launchpad
-# refuses a changed tarball under an existing name.
-DIST_VERSION := $(shell tools/bump-version.sh show)
-DIST_NAME := mdrioli-$(DIST_VERSION)
-DIST_FILE := dist/mdrioli_$(DIST_VERSION).orig.tar.gz
-DIST_MTIME ?= $(shell stat -c %Y src/VERSION.h 2>/dev/null || stat -f %m src/VERSION.h)
-
+# unpacks to mdrioli-<version>/ and leaves out debian/, the binary, build/,
+# md-bulk/ and VCS data. Byte-identical on every run with GNU tar (Launchpad
+# refuses a changed tarball under an existing name); see tools/dist.sh.
+# DIST_MTIME overrides the fixed file date (default: mtime of src/VERSION.h).
 dist:
-	@test -n "$(DIST_VERSION)" || { echo "dist: cannot read the version" >&2; exit 1; }
-	mkdir -p dist
-	tar --sort=name --owner=0 --group=0 --numeric-owner --mtime=@$(DIST_MTIME) \
-	  --exclude=./debian --exclude=./mdrioli --exclude=./build --exclude=./md-bulk \
-	  --exclude=./dist --exclude=./.git --exclude=./fuzz-work \
-	  --exclude='*.o' --exclude='*.swp' --exclude=.DS_Store \
-	  --transform 's,^\.,$(DIST_NAME),' -cf - . | gzip -9n > $(DIST_FILE)
-	@echo "$(DIST_FILE)"
-	@tar tzf $(DIST_FILE) | head -3
+	@v=$$(tools/bump-version.sh show) && test -n "$$v" && \
+	  tools/dist.sh "$$v" $(DIST_MTIME)
 
 # Install locations (override any of them). No `install -D`: BSD and macOS
 # install do not have it.
