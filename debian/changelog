@@ -1,3 +1,13 @@
+mdrioli (5.6.4-1~noble1) noble; urgency=low
+
+  * Document the BSD and macOS status in PACKAGING.md.
+    - PACKAGING.md: new row for FreeBSD, OpenBSD and macOS (not packaged;
+      recipes over the tagged tarball; run make check on the system first).
+    - PACKAGING.md: Step 3 describes make dist and its GNU and BSD tar
+      behaviour; version examples follow the current version.
+
+ -- Carlos Andrioli <joao_andrioli@hotmail.com>  Fri, 27 Nov 2026 12:38:53 +0100
+
 mdrioli (5.6.3-1~noble1) noble; urgency=low
 
   * Packaging metadata fixes.
