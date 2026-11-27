@@ -22,11 +22,11 @@ Read "What this audit did not do" before relying on it.
 
 | | |
 |---|---|
-| Real findings | **7** (3 medium, 4 low), all fixed and covered by a regression test |
+| Real findings | **8** (3 medium, 5 low), all fixed and covered by a regression test |
 | Hardening items | 3, done |
 | False positives (verified) | 16 tool findings in 8 groups, listed below |
 | Crashes found by 29.8 million fuzz executions (ASan + UBSan): 2.1 M in two short rounds, 27.7 M in one 4 h 47 min run | 0 |
-| Hangs found by fuzzing | 36 in two root causes: 2 from a style number (F2) and 34 from a huge table cell (F7). Both fixed; every saved hang file now renders in 0.23 s or less |
+| Hangs found by fuzzing | 36 in two root causes: 2 from a style number (F2) and 34 from a huge table cell (F7). Both fixed; every saved hang file now renders in 0.23 s or less. A later 7.7 h run saved 3 more at the 3 s limit: slow, not endless (F8, fixed) |
 | Memory errors or leaks found by valgrind (28 runs) | 0 |
 | Binary | Full RELRO, stack canary, NX, PIE, BIND_NOW, CET (IBT + SHSTK), no W+X, no banned libc imports |
 
@@ -47,6 +47,7 @@ Severity is for the stated use (viewing an untrusted file in a terminal).
 | F5 | Low | **curl could follow a redirect to another protocol**, and the `github.com/owner/repo` shorthand accepted characters that change the request (`?`, `#`, `%`, `..`). | Manual review (entry points) | Fixed: `--proto =http,https --proto-redir =http,https`; the repo part must be `[A-Za-z0-9._-]` with no `..` |
 | F6 | Low | **Config file created with `fopen(path, "w")`**: follows a symlink and overwrites. | Manual review | Fixed: `"wx"` (exclusive create) |
 | F7 | Medium | **Quadratic time in table rendering.** `wrap_line_at(lines, n)` searched the wrapped text from its start for every line number, and `render_row` called it once per line and column. A table cell that wraps into N lines therefore cost N squared: a 1 MB cell (about 181,000 lines) took 11 s, 600 KB took 3.6 s, and doubling the size quadrupled the time. The input cap is 64 MiB, so a hostile file could keep the program busy for hours. Availability only: no memory error, no output change. | **AFL++**, 4 h 47 min run (34 hangs, all about 1 MB with a table); `gprof` showed 88% of the time in `wrap_line_at` | Fixed: `wrap_next_line` walks the lines with a cursor per column (linear); the quadratic function was removed. `tests/run.sh` renders a 2 MB cell within 10 s (it fails on the old binary). Checked: 280 renderings of the `md-bulk` and `tests` files, with and without colour, are byte-identical before and after; ASan + UBSan clean on all 34 hang files |
+| F8 | Low | **Slow padding with `-w 0`.** `-w 0` pads every table row to the widest cell, so one very long cell makes the output about 1,260 times the input (a 224 KB file gave 283 MB). `glow` 3.0.0 does the same: 283 MB, 55 s and 3.2 GB of memory on that file. `sb_add_repeat` added the padding one space at a time (282 million calls, each with `strlen` and a capacity check), so mdrioli took 1.6 s and 280 MB. Availability only; the output is capped by `strbuf_t` at 512 MiB. | **AFL++**, 7.7 h run (3 hangs saved at the 3 s limit, all about 220 KB in colour mode); `gprof` showed 82% of the time in `sb_add_repeat` | Fixed: `sb_add_repeat` reserves once and fills with `memset` or `memcpy` (0.15 s on the same file). Output unchanged: 620 renderings of the repository's Markdown files in four option sets are byte-identical before and after; ASan + UBSan clean on the three hang files. The output size and the memory use are glow's own behaviour and are kept for compatibility |
 
 Hardening (not vulnerabilities): growth of the link table and the table-cell
 array checks for `size_t` overflow; a table never grows wider than 500 columns,

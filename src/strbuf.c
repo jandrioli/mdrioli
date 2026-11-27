@@ -94,11 +94,41 @@ void sb_add_char(strbuf_t *sb, char character)
 
 void sb_add_repeat(strbuf_t *sb, const char *text, size_t count)
 {
+    size_t text_length = strlen(text);
+    size_t total_length = 0U;
     size_t index = 0U;
 
-    for (index = 0U; (index < count) && !sb->is_failed; index++) {
-        sb_add_str(sb, text);
+    if ((0U == text_length) || (0U == count)) {
+        return;
+    } else {
+        /* Nothing */
     }
+    /* Check before multiplying (CERT INT30-C). Same cap as sb_reserve. */
+    if (count > (SB_MAX_BYTES / text_length)) {
+        sb->is_failed = true;
+        return;
+    } else {
+        /* Nothing */
+    }
+    total_length = count * text_length;
+    /* One reservation, then plain copies: -w 0 tables pad every row to the
+     * widest cell, so this runs hundreds of millions of times on hostile input
+     * (SECURITY-AUDIT.md F8). */
+    if (!sb_reserve(sb, total_length)) {
+        return;
+    } else {
+        /* Nothing */
+    }
+    if (1U == text_length) {
+        (void)memset(&sb->text[sb->length], (unsigned char)text[0], count);
+    } else {
+        for (index = 0U; index < count; index++) {
+            (void)memcpy(&sb->text[sb->length + (index * text_length)], text,
+                         text_length);
+        }
+    }
+    sb->length += total_length;
+    sb->text[sb->length] = '\0';
 }
 
 const char *sb_text(const strbuf_t *sb)

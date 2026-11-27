@@ -100,6 +100,27 @@ else
   exit 1
 fi
 rm -f "${TMPDIR:-/tmp}/mdrioli-bigcell.md"
+# -w 0 pads every table row to the widest cell, so one 10,000-column cell and
+# 4,000 short rows give about 40 MB of output from a 50 KB file (glow does the
+# same). Padding used to be added one space at a time (found by fuzzing, see
+# SECURITY-AUDIT.md F8); the output must be complete and fast.
+python3 -I - >"${TMPDIR:-/tmp}/mdrioli-widecell.md" <<'PY'
+print("| h | h |")
+print("|---|---|")
+print("| " + "a" * 10000 + " | b |")
+for _ in range(4000):
+    print("| x | y |")
+PY
+widecell_bytes=$(limit 10 ./mdrioli -s notty -w 0 \
+  "${TMPDIR:-/tmp}/mdrioli-widecell.md" | wc -c)
+rm -f "${TMPDIR:-/tmp}/mdrioli-widecell.md"
+# 4,002 rows of at least 10,000 padded columns each.
+if [ "${widecell_bytes}" -ge 40000000 ]; then
+  echo "ok: -w 0 pads a table with one very wide cell completely"
+else
+  echo "FAIL: -w 0 wide-cell table gave ${widecell_bytes} bytes (cut short or too slow)"
+  exit 1
+fi
 if head -c 70000000 /dev/zero | limit 20 ./mdrioli -s notty - 2>/dev/null; then
   echo "FAIL: input over 64 MiB was accepted"
   exit 1

@@ -1,3 +1,17 @@
+mdrioli (5.6.5-1~noble1) noble; urgency=low
+
+  * Speed up table padding found by fuzzing.
+    - src/strbuf.c: sb_add_repeat reserves the space once and fills it with
+      memset or memcpy, instead of adding one space at a time. A -w 0 table with
+      one very wide cell now renders in 0.15 s instead of 1.7 s; output is
+      unchanged.
+    - tests/run.sh: new check that a -w 0 table with one very wide cell is
+      padded completely.
+    - SECURITY-AUDIT.md: new finding F8 (found by a 7.7 h fuzzing run; glow
+      3.0.0 needs 55 s and 3.2 GB for the same file).
+
+ -- Carlos Andrioli <joao_andrioli@hotmail.com>  Fri, 27 Nov 2026 20:02:01 +0100
+
 mdrioli (5.6.4-1~noble1) noble; urgency=low
 
   * Document the BSD and macOS status in PACKAGING.md.
