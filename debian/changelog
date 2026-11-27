@@ -1,3 +1,14 @@
+mdrioli (5.6.6-1~noble1) noble; urgency=low
+
+  * Rebuild and lintian check of the packaging.
+    - Clean rebuild of the source package and the amd64 binary package with
+      debuild; make check passes inside the build.
+    - lintian (default and --pedantic) reports no errors or warnings; three
+      optional notes remain: no debian/watch, no Homepage field, examples/ not
+      installed.
+
+ -- Carlos Andrioli <joao_andrioli@hotmail.com>  Fri, 27 Nov 2026 20:03:31 +0100
+
 mdrioli (5.6.5-1~noble1) noble; urgency=low
 
   * Speed up table padding found by fuzzing.
