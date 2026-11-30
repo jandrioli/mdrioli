@@ -34,7 +34,7 @@ how to run things is in the README.
 
 | Tool | What it does | What it brings here |
 |------|--------------|---------------------|
-| **AFL++** 4.09c | A coverage-guided fuzzer: it mutates inputs and keeps the ones that reach new code | 29.8 million executions over four targets (Markdown, Markdown with colour, style file, config file); found the style-number hang (F2) and the quadratic table (F7). `make fuzz` is 5 minutes, `tools/fuzz/long-run.sh` is hours |
+| **AFL++** 4.09c | A coverage-guided fuzzer: it mutates inputs and keeps the ones that reach new code | 198.4 million executions over four targets (Markdown, Markdown with colour, style file, config file), the longest run 7 h 40 min; found the style-number hang (F2), the quadratic table (F7) and the slow table padding (F8). `make fuzz` is 5 minutes, `tools/fuzz/long-run.sh` is hours |
 | **AddressSanitizer + UBSan** | Compiler instrumentation that stops on memory errors and undefined behaviour | Every fuzz run, a 213-run and a 350-run sweep, and the 32-bit board sweep: 0 errors |
 | **valgrind** (memcheck) | Watches memory use of a normal binary | Leak check on 28 runs: 0 errors, 0 leaks; an independent second opinion to ASan |
 | **Semgrep** | Pattern-based static analysis | The Trail of Bits and Semgrep rulesets, plus 10 custom C rules in `tools/semgrep/` (`make semgrep`) for unbounded string functions, non-literal format strings, command execution, unchecked number parsing, unchecked allocation sizes, `realloc` overwriting its pointer, temporary files, environment input and `scanf` |

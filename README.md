@@ -35,8 +35,8 @@ no libraries.
 
 | Kind | Check | Result |
 |------|-------|--------|
-| Security audit | Review with Semgrep (Trail of Bits and Semgrep rulesets, plus 10 custom C rules), a misuse/footgun review, an attack-surface review, and verification of each finding | 7 real findings (3 medium, 4 low), all fixed, each with a regression test; 16 false positives rejected with reasons |
-| Fuzzing | AFL++ with ASan + UBSan, 4 targets (Markdown, Markdown with colour, style file, config file), 2 short rounds and one long run | 29.8 million executions (the longest run 4 h 47 min), 0 crashes; found 2 causes of hangs (a style file with a huge number; a table cell that wraps into hundreds of thousands of lines, which took quadratic time), both fixed |
+| Security audit | Review with Semgrep (Trail of Bits and Semgrep rulesets, plus 10 custom C rules), a misuse/footgun review, an attack-surface review, and verification of each finding | 8 real findings (3 medium, 5 low), all fixed, each with a regression test; 16 false positives rejected with reasons |
+| Fuzzing | AFL++ with ASan + UBSan, 4 targets (Markdown, Markdown with colour, style file, config file), 2 short rounds and two long runs | 198.4 million executions (the longest run 7 h 40 min on 23 instances), 0 crashes; found 3 causes of hangs (a style file with a huge number; a table cell that wraps into hundreds of thousands of lines, which took quadratic time; slow padding of a table to one very long cell with `-w 0`), all fixed |
 | Memory safety | valgrind memcheck with leak check, 28 runs; AddressSanitizer + UBSan, 350 + 213 runs over 70 files | 0 errors, 0 leaks |
 | Hostile input | `tests/hostile.md`: raw ESC, C1 controls, OSC titles, NUL, entities, hostile links, tables and code; style file with absurd numbers; huge width; endless input | only our own colour codes and hyperlinks leave the program; limits hold |
 | Binary hardening | `checksec`, `readelf`, `nm` | Full RELRO, stack canary, NX, PIE, BIND_NOW, CET; no writable+executable memory; none of the classic unsafe C functions imported |
@@ -49,8 +49,8 @@ no libraries.
 | Interactive | `--live` driven in a pseudo-terminal | 44 frames in 3 s, scrolling, clean exit, screen restored |
 
 **Not done, so do not read more into the table than it says:** the fuzzing
-was still short for a fuzzing campaign (29.8 million executions in total; the
-longest run was 4 h 47 min on 7 instances); the `--live`, curl and pager paths were not
+was still short for a fuzzing campaign (198.4 million executions in total; the
+longest run was 7 h 40 min on 23 instances); the `--live`, curl and pager paths were not
 fuzzed, and only x86-64 was fuzzed; no human has reviewed the code; no
 sandbox (seccomp, Landlock) is applied while rendering (see "TODO"). The vendored md4c
 parser is third-party code, unchanged, and not covered by our linters (the
@@ -89,10 +89,28 @@ Details and next steps are in `SECURITY-AUDIT.md`.
 
 ### Fuzzing results
 
-The longest run so far, on 2026-11-24: **4 h 47 min, 7 fuzzer instances,
-27.7 million executions, 0 crashes.** It used AFL++ 4.09c with
+The longest run so far, on 2026-11-27: **7 h 40 min, 23 fuzzer instances,
+168.5 million executions, 0 crashes.** It used AFL++ 4.09c with
 AddressSanitizer and UBSan, dictionaries for Markdown and style-file tokens,
-and an 8-thread laptop CPU.
+and a 24-core machine. It fuzzed version 5.6.0 (with the F7 fix) and started
+from the seed files, not from the corpus of the earlier run.
+
+| Target | Instances | Executions | Corpus | Edge coverage | Crashes | Hangs |
+|--------|-----------|------------|--------|---------------|---------|-------|
+| Markdown, plain output | 10 | 47,778,848 | 5,588 | 34% | 0 | 0 |
+| Markdown, colour + gradient, no wrapping | 6 | 29,564,237 | 5,517 | 34% | 0 | 3 |
+| Style file (`-s FILE`) | 6 | 81,861,412 | 1,375 | 21% | 0 | 0 |
+| Config file (`--config FILE`) | 1 | 9,339,561 | 241 | 17% | 0 | 0 |
+
+**What it found.** The 3 hangs were one slow path, not an endless loop: with
+`-w 0` every table row is padded to the widest cell, and the padding was added
+one space at a time, so a file of about 220 KB took 1.6 s and was saved at the
+3 s limit under the sanitizers. It is fixed, has a regression test, and the
+three files now render in 0.15 s or less (finding F8 in
+[SECURITY-AUDIT.md](SECURITY-AUDIT.md)).
+
+The run before it, on 2026-11-24: **4 h 47 min, 7 fuzzer instances,
+27.7 million executions, 0 crashes**, on an 8-thread laptop CPU.
 
 | Target | Instances | Executions | Corpus | Edge coverage | Crashes | Hangs |
 |--------|-----------|------------|--------|---------------|---------|-------|
@@ -101,29 +119,29 @@ and an 8-thread laptop CPU.
 | Style file (`-s FILE`) | 2 | 15,326,232 | 1,381 | 21% | 0 | 0 |
 | Config file (`--config FILE`) | 1 | 5,135,174 | 259 | 17% | 0 | 0 |
 
-**What it found.** All 34 hangs were one bug: a table cell that wraps into
-hundreds of thousands of lines took quadratic time (a 1 MB file took 11 s).
-It is fixed, has a regression test, and every saved hang file now renders in
-0.23 s or less (finding F7 in [SECURITY-AUDIT.md](SECURITY-AUDIT.md)). An
-earlier, shorter round had found one other hang (F2, a style file with a huge
-number), also fixed. Together with those rounds, about 29.8 million executions
-found no crash and no memory error.
+Its 34 hangs were one bug: a table cell that wraps into hundreds of thousands
+of lines took quadratic time (a 1 MB file took 11 s). It is fixed, has a
+regression test, and every saved hang file now renders in 0.23 s or less
+(finding F7). An earlier, shorter round had found one other hang (F2, a style
+file with a huge number), also fixed. Together with those rounds, about
+198.4 million executions found no crash and no memory error.
 
 **What it does not show.**
-- 4 h 47 min is not a serious campaign: real fuzzing runs for days. This run
-  found a bug that the short rounds missed, so other slow paths may remain.
+- 7 h 40 min is not a serious campaign: real fuzzing runs for days. Each long
+  run found a bug that the runs before it missed, so other slow paths may
+  remain.
 - Edge coverage is a share of all instrumented code, including parts a target
   cannot reach (the animated view, the command line), so 34% does not mean
   66% of the parser is untested. The style and config targets had passed their
-  whole queue many times (104 and 482 cycles), so they are close to
-  exhausted; the Markdown targets had made only 0 to 12 passes and were
-  still exploring.
-- It ran on the code as it was at the start of the run, before the F7 fix and
-  before the shell-completion generator existed.
+  whole queue many times (214 and 869 cycles in the 7 h 40 min run), so they
+  are close to exhausted; the Markdown instances had made only 1 to 20 passes
+  and were still exploring.
+- Each run fuzzed the code as it was when it started: the 4 h 47 min run
+  before the F7 fix, the 7 h 40 min run before the F8 fix.
 - Not fuzzed: the `--live` view, the `curl` path and the pager path; no
   grammar-aware fuzzing; only x86-64 builds were fuzzed (the 32-bit ARM build was
   run with sanitizers over the test files, not fuzzed). The author wrote the code and ran the fuzzer.
-- Zero crashes is a result of this run, not a proof that there are none.
+- Zero crashes is a result of these runs, not a proof that there are none.
 
 Reproduce or extend it with `tools/fuzz/long-run.sh` (it contains its own copy
 instructions), or run five minutes with `make fuzz`.
