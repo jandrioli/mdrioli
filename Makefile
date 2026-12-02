@@ -3,6 +3,7 @@
 # mdrioli build. See README.md.
 CC ?= cc
 CFLAGS ?= -O2
+PYTHON ?= python3
 UNAME_S := $(shell uname -s)
 
 # Feature-test macro per OS: glibc and musl need _XOPEN_SOURCE for POSIX
@@ -61,7 +62,7 @@ build/md4c.o: src/md4c/md4c.c src/md4c/md4c.h
 # Explicit, not automatic: a build must not need Python. src/themes_data.c is
 # committed; run `make themes` only after editing themes/*.json.
 themes:
-	python3 -I tools/embed_themes.py
+	$(PYTHON) -I tools/embed_themes.py
 
 check: mdrioli
 	sh tests/run.sh

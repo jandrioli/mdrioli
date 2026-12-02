@@ -8,10 +8,23 @@
 #    same colour as glow does (tests/style_compare.py).
 set -eu
 cd "$(dirname "$0")/.."
-command -v python3 >/dev/null 2>&1 || {
-  echo "FAIL: python3 is needed by the hostile-file test (tests/no_injection.py)"
+# Python 3: $PYTHON if set, else python3, else the newest python3.N on PATH.
+# OpenBSD and NetBSD packages install python3.11, python3.12... and do not
+# always add a plain python3.
+if [ -z "${PYTHON:-}" ]; then
+  for candidate in python3 python3.14 python3.13 python3.12 python3.11 \
+    python3.10 python3.9; do
+    if command -v "$candidate" >/dev/null 2>&1; then
+      PYTHON=$candidate
+      break
+    fi
+  done
+fi
+if [ -z "${PYTHON:-}" ] || ! command -v "$PYTHON" >/dev/null 2>&1; then
+  echo "FAIL: Python 3 is needed by the hostile-file test (tests/no_injection.py);"
+  echo "      install it, or set PYTHON to its name or path"
   exit 1
-}
+fi
 # limit SECONDS COMMAND...: GNU timeout, or coreutils' gtimeout on macOS.
 # With neither, the command runs unlimited (a hang then shows as a stuck test).
 if command -v timeout >/dev/null 2>&1; then
@@ -58,7 +71,7 @@ echo "ok: --version shows the compile date and time"
 # 3. A hostile file must not get any escape or control character through.
 for style in dark notty; do
   CLICOLOR_FORCE=1 ./mdrioli -s "$style" -w 60 tests/hostile.md |
-    python3 -I tests/no_injection.py
+    "$PYTHON" -I tests/no_injection.py
 done
 # 3c. Shell completions and the man page agree with the program.
 sh tests/completion.sh
@@ -85,7 +98,7 @@ fi
 # A table cell that wraps into ~700,000 lines. Looking each line up by its
 # number made this cost the square of the line count (a 1 MB cell took 11 s,
 # found by fuzzing, see SECURITY-AUDIT.md F7); it must be linear: ~0.3 s.
-python3 -I - >"${TMPDIR:-/tmp}/mdrioli-bigcell.md" <<'PY'
+"$PYTHON" -I - >"${TMPDIR:-/tmp}/mdrioli-bigcell.md" <<'PY'
 columns = 12
 print("|" + "|".join(" h%d " % i for i in range(columns)) + "|")
 print("|" + "|".join("---" for _ in range(columns)) + "|")
@@ -104,7 +117,7 @@ rm -f "${TMPDIR:-/tmp}/mdrioli-bigcell.md"
 # 4,000 short rows give about 40 MB of output from a 50 KB file (glow does the
 # same). Padding used to be added one space at a time (found by fuzzing, see
 # SECURITY-AUDIT.md F8); the output must be complete and fast.
-python3 -I - >"${TMPDIR:-/tmp}/mdrioli-widecell.md" <<'PY'
+"$PYTHON" -I - >"${TMPDIR:-/tmp}/mdrioli-widecell.md" <<'PY'
 print("| h | h |")
 print("|---|---|")
 print("| " + "a" * 10000 + " | b |")
@@ -135,7 +148,7 @@ if command -v glow >/dev/null 2>&1; then
       glow -s "$style" -w 60 tests/sample.md </dev/null >"$tmp/g.raw"
     CLICOLOR_FORCE=1 COLORTERM=truecolor \
       ./mdrioli -s "$style" -w 60 tests/sample.md >"$tmp/m.raw"
-    result=$(python3 -I tests/style_compare.py "$tmp/g.raw" "$tmp/m.raw" |
+    result=$("$PYTHON" -I tests/style_compare.py "$tmp/g.raw" "$tmp/m.raw" |
       tail -1)
     echo "style $style: $result"
     case "$result" in
