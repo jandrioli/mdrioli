@@ -58,10 +58,12 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        # arm64 and x86_64. macos-13 was retired on 2025-12-04 (jobs wait
-        # forever for a runner); macos-15-intel is the last x86_64 image,
-        # supported until about August 2027.
-        os: [macos-latest, macos-15-intel]
+        # macOS 15 on arm64 and on x86_64. Pinned, not macos-latest: that
+        # label moved to macOS 26 in 2026 and its jobs were never picked up
+        # by a runner here. macos-13 was retired on 2025-12-04 (jobs wait
+        # forever); macos-15-intel is the last x86_64 image, supported until
+        # about August 2027.
+        os: [macos-15, macos-15-intel]
     steps:
       - uses: actions/checkout@v4
       # macOS has no `timeout`; tests/run.sh falls back to gtimeout or none.
