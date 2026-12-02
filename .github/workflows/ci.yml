@@ -66,7 +66,12 @@ jobs:
         os: [macos-15, macos-15-intel]
     steps:
       - uses: actions/checkout@v4
-      # macOS has no `timeout`; tests/run.sh falls back to gtimeout or none.
+      # macOS has no `timeout`. GNU coreutils adds it as `gtimeout`, which
+      # tests/run.sh uses; without it the hang tests run with no time limit.
+      - run: brew install coreutils
+        env:
+          HOMEBREW_NO_AUTO_UPDATE: 1
+          HOMEBREW_NO_INSTALL_CLEANUP: 1
       - run: make
       - run: make check
 
