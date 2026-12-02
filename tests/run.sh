@@ -134,7 +134,10 @@ else
   echo "FAIL: -w 0 wide-cell table gave ${widecell_bytes} bytes (cut short or too slow)"
   exit 1
 fi
-if head -c 70000000 /dev/zero | limit 20 ./mdrioli -s notty - 2>/dev/null; then
+# 70,000,000 bytes with dd: OpenBSD's head has no -c (POSIX does not either),
+# and an empty input would make this test pass for the wrong reason.
+if dd if=/dev/zero bs=1000000 count=70 2>/dev/null |
+  limit 20 ./mdrioli -s notty - 2>/dev/null; then
   echo "FAIL: input over 64 MiB was accepted"
   exit 1
 else
