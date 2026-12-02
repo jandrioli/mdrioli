@@ -15,7 +15,8 @@
 
 #define READ_CHUNK_SIZE 4096U
 /* /dev/zero must not eat the RAM */
-#define MAX_INPUT_BYTES ((size_t)64U * 1024U * 1024U)
+#define MAX_INPUT_MIB 64U
+#define MAX_INPUT_BYTES ((size_t)MAX_INPUT_MIB * 1024U * 1024U)
 #define URL_SIZE 512U
 #define FETCH_TIMEOUT_SECONDS "20"
 #define FETCH_MAX_BYTES "20000000"
@@ -27,19 +28,43 @@
 #define HTTP_PREFIX "http://"
 #define UTF8_BOM "\xEF\xBB\xBF"
 
-static bool read_stream(FILE *stream, strbuf_t *text)
+typedef enum {
+    READ_OK = 0,
+    READ_ERR_TOO_LARGE, /* over MAX_INPUT_BYTES: reading stopped there */
+    READ_ERR_FAILED     /* read error, or out of memory */
+} read_result_t;
+
+static read_result_t read_stream(FILE *stream, strbuf_t *text)
 {
     char chunk[READ_CHUNK_SIZE];
     size_t count = 0U;
 
     while ((count = fread(chunk, 1U, sizeof(chunk), stream)) > 0U) {
         if (text->length + count > MAX_INPUT_BYTES) {
-            return false;
+            return READ_ERR_TOO_LARGE;
         } else {
             sb_add(text, chunk, count);
         }
     }
-    return !ferror(stream) && !text->is_failed;
+    return (ferror(stream) || text->is_failed) ? READ_ERR_FAILED : READ_OK;
+}
+
+/* Says why reading `name` (a path, or "standard input") failed. */
+static void describe_read_error(read_result_t result, const char *name,
+                                char *message, size_t message_size)
+{
+    switch (result) {
+        case READ_ERR_TOO_LARGE:
+            (void)snprintf(message, message_size,
+                           "%s is over %u MiB, the most mdrioli reads", name,
+                           MAX_INPUT_MIB);
+            break;
+        case READ_ERR_FAILED:
+        case READ_OK: /* not called for success; keep a message anyway */
+        default:
+            (void)snprintf(message, message_size, "unable to read %s", name);
+            break;
+    }
 }
 
 /* glow prints Go-style lower-case errors: "no such file or directory". */
@@ -59,6 +84,7 @@ static source_result_t load_file(const char *path, strbuf_t *text,
     struct stat info;
     char reason[URL_SIZE];
     FILE *file = NULL;
+    read_result_t result = READ_OK;
 
     if ((0 == stat(path, &info)) && S_ISDIR(info.st_mode)) {
         return SOURCE_IS_DIRECTORY;
@@ -70,13 +96,12 @@ static source_result_t load_file(const char *path, strbuf_t *text,
                        "unable to open file: open %s: %s", path, reason);
         return SOURCE_ERR_FAILED;
     }
-    if (!read_stream(file, text)) {
-        (void)snprintf(message, message_size,
-                       "unable to read %s (unreadable or over 64 MiB)", path);
-        (void)fclose(file);
+    result = read_stream(file, text);
+    (void)fclose(file);
+    if (READ_OK != result) {
+        describe_read_error(result, path, message, message_size);
         return SOURCE_ERR_FAILED;
     }
-    (void)fclose(file);
     return SOURCE_OK;
 }
 
@@ -122,7 +147,9 @@ static source_result_t fetch_url(const char *url, const char *accept,
     }
     (void)close(pipe_fds[1]);
     stream = fdopen(pipe_fds[0], "r");
-    is_read = (child > 0) && (NULL != stream) && read_stream(stream, text);
+    /* curl stops at FETCH_MAX_BYTES, far below our limit */
+    is_read = (child > 0) && (NULL != stream) &&
+              (READ_OK == read_stream(stream, text));
     if (NULL != stream) {
         (void)fclose(stream);
     } else {
@@ -191,11 +218,13 @@ source_result_t source_load(const char *source, strbuf_t *text, char *message,
                             size_t message_size)
 {
     char url[URL_SIZE];
+    read_result_t result = READ_OK;
 
     if ((NULL == source) || (0 == strcmp(source, "-"))) {
-        if (!read_stream(stdin, text)) {
-            (void)snprintf(message, message_size,
-                           "unable to read standard input");
+        result = read_stream(stdin, text);
+        if (READ_OK != result) {
+            describe_read_error(result, "standard input", message,
+                                message_size);
             return SOURCE_ERR_FAILED;
         }
         return SOURCE_OK;
