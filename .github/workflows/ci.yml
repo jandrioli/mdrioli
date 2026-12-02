@@ -58,12 +58,13 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        # macOS 15 on arm64 and on x86_64. Pinned, not macos-latest: that
-        # label moved to macOS 26 in 2026 and its jobs were never picked up
-        # by a runner here. macos-13 was retired on 2025-12-04 (jobs wait
-        # forever); macos-15-intel is the last x86_64 image, supported until
-        # about August 2027.
-        os: [macos-15, macos-15-intel]
+        # x86_64 only. No runner ever picks up an arm64 macOS job for this
+        # repository (macos-latest and macos-15 both wait until GitHub cancels
+        # them), so it is left out until that is solved; add macos-15 back to
+        # this list then. arm64 builds are still tested on ubuntu-24.04-arm.
+        # macos-13 was retired on 2025-12-04; macos-15-intel is the last
+        # x86_64 image, supported until about August 2027.
+        os: [macos-15-intel]
     steps:
       - uses: actions/checkout@v7
       # macOS has no `timeout`. GNU coreutils adds it as `gtimeout`, which
