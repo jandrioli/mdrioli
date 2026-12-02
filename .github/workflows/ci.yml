@@ -25,7 +25,7 @@ jobs:
         os: [ubuntu-latest, ubuntu-24.04-arm]
         cc: [gcc, clang]
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       # zsh and fish let tests/completion.sh check those completion scripts.
       - run: sudo apt-get update && sudo apt-get install -y zsh fish
       - run: make CC=${{ matrix.cc }}
@@ -35,7 +35,7 @@ jobs:
     name: ASan + UBSan
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - run: make CC=clang CFLAGS='-O1 -g -fsanitize=address,undefined -fno-sanitize-recover=all'
         env:
           ASAN_OPTIONS: detect_leaks=1
@@ -47,7 +47,7 @@ jobs:
     container: alpine:3.20
     steps:
       - run: apk add --no-cache build-base python3 git bash zsh fish mandoc
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - run: make STATIC=1
       - run: make STATIC=1 check
       - run: strip -s mdrioli && ls -l mdrioli
@@ -65,7 +65,7 @@ jobs:
         # about August 2027.
         os: [macos-15, macos-15-intel]
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       # macOS has no `timeout`. GNU coreutils adds it as `gtimeout`, which
       # tests/run.sh uses; without it the hang tests run with no time limit.
       - run: brew install coreutils
@@ -93,8 +93,8 @@ jobs:
             version: "10.0"
             deps: sudo pkgin -y install gmake python312
     steps:
-      - uses: actions/checkout@v4
-      - uses: cross-platform-actions/action@v0.25.0
+      - uses: actions/checkout@v7
+      - uses: cross-platform-actions/action@v1.8.0
         with:
           operating_system: ${{ matrix.os }}
           version: ${{ matrix.version }}
