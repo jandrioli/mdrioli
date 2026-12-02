@@ -161,5 +161,6 @@ mdrioli -s dracula --gradient examples/effects-demo.md
 mdrioli -w 60 examples/effects-demo.md              # narrower wrapping
 ```
 
-In `--live`: `j`/`k` or arrows scroll, space and `b` page down and up,
-`g` and `G` go to the top and bottom, `q` quits.
+In `--live` the keys are those of `less`: `j`/`k` or arrows scroll, space
+and `b` page, `/` searches, `F` follows the file like `tail -f`, `q` quits.
+Press `h` for every key.

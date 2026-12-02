@@ -110,7 +110,8 @@ What a hostile party can control, and what stands between it and the terminal:
 | URL / `github.com/o/r` | The network | `curl` without a shell, `http(s)` only (also on redirects), 20 s limit, 20 MB limit; owner/repo characters restricted |
 | Command line | You | Same checks as glow; every number parsed with `strtoul` and checked |
 | Environment | You | `PAGER` and `EDITOR` run on purpose (as glow); `HOME`, `XDG_CONFIG_HOME` build bounded paths |
-| Keys in `--live` | You | Single-byte commands; raw mode restored on exit and on SIGINT/SIGTERM |
+| Keys in `--live` | You | Single bytes and a few arrow-key sequences; a search pattern is at most 127 bytes, only compared with the rendered text, and shown back only in the prompt; raw mode restored on exit and on SIGINT/SIGTERM |
+| File re-read by `F` in `--live` | Your own file | Same reader and 64 MiB limit as the first load; checked every 0.5 s with `stat`, read only when it changed |
 | Output to a pager | mdrioli | Only colour codes and hyperlinks leave the program (`tests/no_injection.py` checks this) |
 
 ## Known limits and accepted risks

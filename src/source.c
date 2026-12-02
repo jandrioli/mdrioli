@@ -25,6 +25,7 @@
 #define HOST_GITLAB "gitlab.com/"
 #define HTTPS_PREFIX "https://"
 #define HTTP_PREFIX "http://"
+#define UTF8_BOM "\xEF\xBB\xBF"
 
 static bool read_stream(FILE *stream, strbuf_t *text)
 {
@@ -208,4 +209,23 @@ source_result_t source_load(const char *source, strbuf_t *text, char *message,
     } else {
         return load_file(source, text, message, message_size);
     }
+}
+
+bool source_is_local_file(const char *source)
+{
+    struct stat info;
+
+    if ((NULL == source) || (0 == strcmp(source, "-")) || is_http_url(source)) {
+        return false;
+    }
+    /* A repo address is fetched only when no such local path exists. */
+    return (0 == stat(source, &info)) && S_ISREG(info.st_mode);
+}
+
+size_t source_bom_length(const char *text, size_t length)
+{
+    return ((length >= strlen(UTF8_BOM)) &&
+            (0 == memcmp(text, UTF8_BOM, strlen(UTF8_BOM))))
+               ? strlen(UTF8_BOM)
+               : 0U;
 }

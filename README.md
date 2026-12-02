@@ -279,8 +279,30 @@ to the 256-colour palette otherwise). Syntax-highlighting rules are ignored.
 | Animated colour shifting | Yes, by redrawing the screen about 15 times a second. It cannot run through a pager, so it needs its own full-screen view | `--live`: the gradient hue rotates (10 s per turn) |
 | Haze / fade | Only as dimming: faint text and grey levels. Real blur or transparency is not an escape-code feature (it is a terminal setting) | `--live`: the first and last 3 rows fade when there is more to scroll; `--no-haze` turns it off |
 
-`--live` keys: `j`/`k` or arrows, space/`b` or PgDn/PgUp, `g`/`G`, `q`. It
-re-renders the document for each frame, which is instant for normal documents
+`--live` keys follow `less`; a number typed first is a count:
+
+| Keys | Action |
+|------|--------|
+| `j`/`k`, arrows, Enter, `^E`/`^Y` | One line (`5j` moves five) |
+| space/`b`, PgDn/PgUp, `f`, `^F`/`^B` | One screen |
+| `d`/`u`, `^D`/`^U` | Half a screen |
+| `g`/`G`, Home/End, `<`/`>` | Top or bottom; `50g` goes to line 50 |
+| `p` / `%` | `30p` goes 30 percent into the document |
+| `/text`, `?text` | Search forwards or backwards, with matches highlighted |
+| `n` / `N` | Next or previous match |
+| Esc | Remove the highlight |
+| `F` | Jump to the end and reload the file whenever it changes, like `tail -f`; any key stops it |
+| `h` | Help screen listing all keys |
+| `q`, `^C` | Quit |
+
+Search is plain text, not a regular expression; case is ignored unless the
+text has a capital letter. `F` reloads only a local file; with standard input
+or a URL it just jumps to the end.
+
+`--pager` needs none of this: it hands the output to `less` (or `$PAGER`),
+which has its own search (`/`) and navigation.
+
+`--live` re-renders the document for each frame, which is instant for normal documents
 and noticeable (about 15 fps) for a 400 KB one. Tested in a pseudo-terminal:
 44 frames in 3 s, 43 different gradient colours, clean exit, screen restored.
 
@@ -301,6 +323,7 @@ and noticeable (about 15 fps) for a 400 KB one. Tested in a pseudo-terminal:
 | `src/table.c` | Cells, column sizes (same growth rule as glow), grid |
 | `src/theme.c`, `theme_json.c`, `themes_data.c` | Styles, glamour JSON reader, embedded styles |
 | `src/fx.c`, `live.c` | Gradient, haze, animated view |
+| `src/view.c`, `search.c` | `--live` keys and search (no terminal code; `live.c` draws) |
 | `src/cli.c`, `source.c`, `main.c` | glow-compatible commands, input sources, glue |
 | `src/completion.c` | bash, zsh, fish and PowerShell completion scripts, from one table |
 | `man/mdrioli.1`, `completions/` | The man page; the generated completion scripts (`make completions`) |

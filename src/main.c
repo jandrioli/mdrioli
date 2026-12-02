@@ -39,8 +39,6 @@ typedef struct {
     bool is_plain; /* notty / ascii: no colour codes at all */
 } style_choice_t;
 
-static const char *const BOM = "\xEF\xBB\xBF";
-
 static bool is_truecolor_terminal(void)
 {
     const char *value = getenv("COLORTERM");
@@ -216,7 +214,9 @@ static int show(const cli_options_t *options, const char *markdown, size_t size,
     render.gradient = options->use_gradient ? &gradient : NULL;
     if (options->use_live) {
         render.out = stdout;
-        live = live_run(markdown, size, &render, options->use_haze);
+        live = live_run(markdown, size, &render, options->use_haze,
+                        source_is_local_file(options->source) ? options->source
+                                                              : NULL);
         if (LIVE_OK != live) {
             (void)fprintf(stderr, "Error: --live needs a colour terminal\n");
         }
@@ -269,10 +269,7 @@ static int run_render(cli_options_t *options)
         sb_free(&text);
         return fail(message);
     }
-    offset = ((text.length >= strlen(BOM)) &&
-              (0 == memcmp(sb_text(&text), BOM, strlen(BOM))))
-                 ? strlen(BOM)
-                 : 0U;
+    offset = source_bom_length(sb_text(&text), text.length);
     status =
         show(options, sb_text(&text) + offset, text.length - offset, &choice);
     theme_free(&choice.theme);

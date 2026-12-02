@@ -2,7 +2,7 @@
 .\" Copyright (C) 2026 Carlos Andrioli <joao_andrioli@hotmail.com>
 .\"
 .\" The .TH line (version and date) is rewritten by tools/bump-version.sh.
-.TH MDRIOLI 1 "2026-11-27" "mdrioli 5.6.6" "User Commands"
+.TH MDRIOLI 1 "2026-12-02" "mdrioli 5.7.0" "User Commands"
 .SH NAME
 mdrioli \- render Markdown in the terminal, compatible with glow
 .SH SYNOPSIS
@@ -128,19 +128,34 @@ Colour the headings with a gradient of hues.
 .B \-\-live
 Open an animated full-screen view: the colours shift continuously and the
 edges fade out as a light haze.
-Keys:
-.B q
-quit,
+The keys are those of
+.BR less (1);
+a number typed first is a count.
 .BR j / k
-or the arrow keys scroll,
-.B space
+or the arrow keys scroll a line (\fIN\fP lines),
+.BR space / b
+or PgDn/PgUp a screen,
+.BR d / u
+half a screen,
+.BR g / G
+or Home/End go to the top and the bottom (\fIN\fPg: line \fIN\fP),
+.B p
+goes \fIN\fP percent in.
+.BI / text
 and
-.B b
-page down and up,
-.B g
-and
-.B G
-go to the top and the bottom.
+.BI ? text
+search forwards and backwards for plain text (case is ignored unless the
+text has a capital letter) and highlight it;
+.BR n / N
+repeat the search, Esc removes the highlight.
+.B F
+goes to the end and reads the file again whenever it changes, like
+.BR "tail \-f" ;
+any key stops it.
+.B h
+shows all keys,
+.B q
+quits.
 It needs a terminal on both standard input and standard output.
 .TP
 .B \-\-no\-haze

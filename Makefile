@@ -45,7 +45,8 @@ endif
 WARN := -std=c11 $(FEATURE) -Wall -Wextra -Wpedantic -Wconversion -Wshadow
 SRC := src/main.c src/cli.c src/source.c src/live.c src/render.c \
 	src/completion.c src/render_state.c src/table.c src/wrap.c src/textutil.c src/strbuf.c \
-	src/links.c src/theme.c src/theme_json.c src/themes_data.c src/fx.c
+	src/links.c src/theme.c src/theme_json.c src/themes_data.c src/fx.c \
+	src/search.c src/view.c
 HDR := $(wildcard src/*.h)
 PREFIX ?= /usr/local
 DESTDIR ?=

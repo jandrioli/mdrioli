@@ -25,4 +25,13 @@ typedef enum {
 source_result_t source_load(const char *source, strbuf_t *text, char *message,
                             size_t message_size);
 
+/*
+ * True when source_load would read source as a local regular file, so it
+ * can be read again when it changes (--live, key F).
+ */
+bool source_is_local_file(const char *source);
+
+/* Bytes of the UTF-8 byte order mark at the start of text (3 or 0). */
+size_t source_bom_length(const char *text, size_t length);
+
 #endif

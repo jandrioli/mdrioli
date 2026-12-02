@@ -75,6 +75,8 @@ for style in dark notty; do
 done
 # 3c. Shell completions and the man page agree with the program.
 sh tests/completion.sh
+# 3d. --live keys in a pseudo-terminal: scrolling, counts, search, help, F.
+limit 60 "$PYTHON" -I tests/live_keys.py ./mdrioli
 # 4. Limits: a style file with absurd numbers (found by AFL++, it used to hang),
 #    a huge width, and endless input must all end quickly.
 # shellcheck disable=SC2016 # the backticks are Markdown, not a command
