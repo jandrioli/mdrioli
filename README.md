@@ -1,11 +1,16 @@
+![Project Demo](examples/showcase.gif)
+
 # mdrioli
 
 *The name is a pun: **md** (Markdown) + **Andrioli**, the author's last name.*
 
 **Author:** Carlos Andrioli <joao_andrioli@hotmail.com>
+
 **Copyright:** (C) 2026 Carlos Andrioli. Licence: LGPL (GNU Lesser General
+
 Public Licence, version 3 or later; `SPDX-License-Identifier:
 LGPL-3.0-or-later`).
+
 
 The author information above stays in the README and at the top of every
 source file. Third-party code keeps its own notices (see "Third-party code").
