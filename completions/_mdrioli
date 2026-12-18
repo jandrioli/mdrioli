@@ -1,0 +1,45 @@
+#compdef mdrioli
+# zsh completion for mdrioli (made by: mdrioli completion zsh)
+
+_mdrioli_styles() {
+  _alternative 'styles:style:(ascii auto dark dracula light notty pink tokyo-night)' 'files:JSON style file:_files'
+}
+
+_mdrioli() {
+  local state
+  local -a line
+  _arguments -C \
+    '(-a --all)'{-a,--all}'[show system files and directories (TUI-mode only)]' \
+    '--config[config file]:config file:_files' \
+    '(-h --help)'{-h,--help}'[help for mdrioli]' \
+    '(-l --line-numbers)'{-l,--line-numbers}'[show line numbers (TUI-mode only)]' \
+    '(-p --pager)'{-p,--pager}'[display with pager]' \
+    '(-n --preserve-new-lines)'{-n,--preserve-new-lines}'[preserve newlines in the output]' \
+    '(-s --style)'{-s,--style}'[style name or JSON path]:style or JSON file:_mdrioli_styles' \
+    '(-t --tui)'{-t,--tui}'[display with tui]' \
+    '(-v --version)'{-v,--version}'[version for mdrioli]' \
+    '(-w --width)'{-w,--width}'[word-wrap at width (0 to disable)]:columns:' \
+    '--gradient[colour the headings with a gradient]' \
+    '--live[animated view: shifting colours, edge haze]' \
+    '--no-haze[with --live, keep the edges clear]' \
+    '--no-links[no clickable (OSC 8) hyperlinks]' \
+    '1: :->first' \
+    '*:: :->rest'
+  case ${state} in
+    first)
+      _alternative 'commands:command:((completion\:"generate the autocompletion script for a shell" config\:"edit the mdrioli config file" help\:"help about any command"))' 'files:markdown file:_files'
+      ;;
+    rest)
+      case ${line[1]} in
+        completion) compadd bash fish powershell zsh ;;
+        help) compadd completion config help ;;
+      esac
+      ;;
+  esac
+}
+
+if [ "${funcstack[1]}" = "_mdrioli" ]; then
+  _mdrioli "$@"
+else
+  compdef _mdrioli mdrioli
+fi

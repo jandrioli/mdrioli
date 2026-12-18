@@ -1,0 +1,70 @@
+mdrioli (5.6.6-1~noble1) noble; urgency=low
+
+  * Rebuild and lintian check of the packaging.
+    - Clean rebuild of the source package and the amd64 binary package with
+      debuild; make check passes inside the build.
+    - lintian (default and --pedantic) reports no errors or warnings; three
+      optional notes remain: no debian/watch, no Homepage field, examples/ not
+      installed.
+
+ -- Carlos Andrioli <1162055+jandrioli@users.noreply.github.com>  Fri, 27 Nov 2026 20:03:31 +0100
+
+mdrioli (5.6.5-1~noble1) noble; urgency=low
+
+  * Speed up table padding found by fuzzing.
+    - src/strbuf.c: sb_add_repeat reserves the space once and fills it with
+      memset or memcpy, instead of adding one space at a time. A -w 0 table with
+      one very wide cell now renders in 0.15 s instead of 1.7 s; output is
+      unchanged.
+    - tests/run.sh: new check that a -w 0 table with one very wide cell is
+      padded completely.
+    - SECURITY-AUDIT.md: new finding F8 (found by a 7.7 h fuzzing run; glow
+      3.0.0 needs 55 s and 3.2 GB for the same file).
+
+ -- Carlos Andrioli <1162055+jandrioli@users.noreply.github.com>  Fri, 27 Nov 2026 20:02:01 +0100
+
+mdrioli (5.6.4-1~noble1) noble; urgency=low
+
+  * Document the BSD and macOS status in PACKAGING.md.
+    - PACKAGING.md: new row for FreeBSD, OpenBSD and macOS (not packaged;
+      recipes over the tagged tarball; run make check on the system first).
+    - PACKAGING.md: Step 3 describes make dist and its GNU and BSD tar
+      behaviour; version examples follow the current version.
+
+ -- Carlos Andrioli <1162055+jandrioli@users.noreply.github.com>  Fri, 27 Nov 2026 12:38:53 +0100
+
+mdrioli (5.6.3-1~noble1) noble; urgency=low
+
+  * Packaging metadata fixes.
+    - debian/changelog: real date in the first entry (was a placeholder).
+    - debian/control: Standards-Version 4.6.2, so lintian on Ubuntu 24.04
+      reports no newer-standards-version warning.
+
+ -- Carlos Andrioli <1162055+jandrioli@users.noreply.github.com>  Fri, 27 Nov 2026 12:35:53 +0100
+
+mdrioli (5.6.2-1~noble1) noble; urgency=low
+
+  * Make the dist target portable.
+    - New tools/dist.sh builds the tarball from a sorted find list.
+    - GNU tar: byte-identical output (fixed owner and mtime). BSD and macOS tar:
+      same layout, with a warning that the bytes can change. Tested with bsdtar
+      3.7.2.
+    - make dist now calls the script.
+
+ -- Carlos Andrioli <1162055+jandrioli@users.noreply.github.com>  Fri, 27 Nov 2026 12:32:53 +0100
+
+mdrioli (5.6.1-1~noble1) noble; urgency=low
+
+  * Add make dist for the upstream tarball.
+    - New make dist target writes dist/mdrioli_<version>.orig.tar.gz, which
+      unpacks to mdrioli-<version>/ without debian/, the binary, build/ and md-
+      bulk/.
+    - dist/ is ignored by git.
+
+ -- Carlos Andrioli <1162055+jandrioli@users.noreply.github.com>  Fri, 27 Nov 2026 12:29:53 +0100
+
+mdrioli (5.6.0-1~noble1) noble; urgency=low
+
+  * Initial Debian packaging. Not an official Debian package.
+
+ -- Carlos Andrioli <1162055+jandrioli@users.noreply.github.com>  Fri, 27 Nov 2026 12:20:00 +0100

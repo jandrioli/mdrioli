@@ -1,0 +1,12 @@
+#!/usr/bin/make -f
+# dh does the work. The Makefile reads CFLAGS, CPPFLAGS and LDFLAGS from the
+# environment, where dh puts the distribution's hardening flags.
+
+export DEB_BUILD_MAINT_OPTIONS = hardening=+all
+
+%:
+	dh $@
+
+# The Makefile installs under /usr/local unless told otherwise.
+override_dh_auto_install:
+	dh_auto_install -- PREFIX=/usr

@@ -1,0 +1,24 @@
+ /home/carlosandrioli/mdrioli/0001-Find-Python-on-OpenBSD-and-NetBSD-in-CI.patch
+
+It holds a single commit with only the CI fix: ci.yml, the Makefile and tests/run.sh. The doc edits aren't in it. The author is your git identity in this repo (Carlos Andrioli), and the message explains both the OpenBSD and the NetBSD causes. Your branch here is unchanged. As a test, I applied the patch to a fresh clone with git am, and make check passed there.
+
+On the other machine:
+
+cd mdrioli
+git pull                      # get the current main first
+git am -3 /path/to/0001-Find-Python-on-OpenBSD-and-NetBSD-in-CI.patch
+git log -1 --stat             # check it applied as one commit
+git push
+
+git am keeps the author, the date and the commit message. -3 matters here because the patch was made against 947e2fa, while GitHub's main is further ahead (at least d6ea293). If those commits touched the same lines, git does a three-way merge instead of failing outright.
+
+If it stops with a conflict:
+
+git status                    # shows the conflicting file
+# fix the file, then:
+git add <file>
+git am --continue
+# or cancel the whole thing:
+git am --abort
+
+To check whether it would apply before running it: git apply --check -3 /path/to/the.patch.
