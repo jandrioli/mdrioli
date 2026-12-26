@@ -23,7 +23,7 @@ permissions:
 
 env:
   PPA: ppa:andrioli/mdrioli
-  SERIES: noble resolute
+  SERIES: jammy noble resolute stonking
 
 jobs:
   source:
