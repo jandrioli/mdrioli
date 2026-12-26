@@ -1,3 +1,11 @@
+mdrioli (5.7.2-1~noble1) noble; urgency=medium
+
+  * Update packaging for upstream 5.7.2.
+    - Add Homepage to debian/control and the source URL to debian/copyright.
+    - Add debian/watch for the GitHub tags.
+
+ -- Carlos Andrioli <1162055+jandrioli@users.noreply.github.com>  Sat, 26 Dec 2026 23:25:50 +0100
+
 mdrioli (5.6.6-1~noble1) noble; urgency=low
 
   * Rebuild and lintian check of the packaging.

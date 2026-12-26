@@ -4,6 +4,7 @@ Priority: optional
 Maintainer: Carlos Andrioli <1162055+jandrioli@users.noreply.github.com>
 Build-Depends: debhelper-compat (= 13), python3
 Standards-Version: 4.6.2
+Homepage: https://github.com/jandrioli/mdrioli
 Rules-Requires-Root: no
 
 Package: mdrioli

@@ -1,7 +1,7 @@
 Format: https://www.debian.org/doc/packaging-manuals/copyright-format/1.0/
 Upstream-Name: mdrioli
 Upstream-Contact: Carlos Andrioli <1162055+jandrioli@users.noreply.github.com>
-Source: <repository URL>
+Source: https://github.com/jandrioli/mdrioli
 
 Files: *
 Copyright: 2026 Carlos Andrioli <1162055+jandrioli@users.noreply.github.com>

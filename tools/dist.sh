@@ -23,10 +23,19 @@ list=$(mktemp "${TMPDIR:-/tmp}/mdrioli-dist.XXXXXX")
 trap 'rm -f "$list"' EXIT INT TERM
 
 # Not part of the upstream source: packaging, build output, test corpora.
-find . \( -path ./debian -o -path ./build -o -path ./md-bulk -o -path ./dist \
-	-o -path ./.git -o -path ./fuzz-work -o -path ./mdrioli \) -prune -o \
-	! -type d ! -name '*.o' ! -name '*.swp' ! -name .DS_Store -print |
-	LC_ALL=C sort >"$list"
+# In a git checkout only tracked files go in, so stray untracked files (local
+# patches, notes) never leak into a tarball you upload. Without git, fall back
+# to everything in the folder.
+if git ls-files --error-unmatch Makefile >/dev/null 2>&1; then
+	git ls-files | LC_ALL=C sort |
+		grep -Ev '^(debian|build|md-bulk|dist|fuzz-work|mdrioli)/' |
+		grep -Ev '^mdrioli$' | sed 's,^,./,' >"$list"
+else
+	find . \( -path ./debian -o -path ./build -o -path ./md-bulk -o -path ./dist \
+		-o -path ./.git -o -path ./fuzz-work -o -path ./mdrioli \) -prune -o \
+		! -type d ! -name '*.o' ! -name '*.swp' ! -name .DS_Store -print |
+		LC_ALL=C sort >"$list"
+fi
 
 if tar --version 2>/dev/null | grep -q 'GNU tar'; then
 	[ -n "$mtime" ] || mtime=$(stat -c %Y src/VERSION.h)
