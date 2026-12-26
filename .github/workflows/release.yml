@@ -1,0 +1,95 @@
+# SPDX-License-Identifier: LGPL-3.0-or-later
+# Copyright (C) 2026 Carlos Andrioli <1162055+jandrioli@users.noreply.github.com>
+#
+# On a version tag (git tag v5.7.2 && git push origin v5.7.2): build static
+# Linux binaries (musl, x86-64 and arm64), wrap them as .tar.gz, .deb and .rpm,
+# and attach them with SHA256SUMS to a GitHub release. A manual run only
+# builds and keeps the files as a workflow artifact; it publishes nothing.
+# STATUS: the x86-64 build and packaging were run locally in Docker; the
+# arm64 job and the GitHub release step have never run.
+name: release
+
+on:
+  push:
+    tags: ['v*']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  NFPM_IMAGE: goreleaser/nfpm:v2.49.2
+
+jobs:
+  build:
+    name: linux ${{ matrix.name }}
+    runs-on: ${{ matrix.runner }}
+    strategy:
+      fail-fast: true
+      matrix:
+        include:
+          - { runner: ubuntu-24.04,     name: x86_64,  goarch: amd64 }
+          - { runner: ubuntu-24.04-arm, name: aarch64, goarch: arm64 }
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Check the tag matches src/VERSION.h
+        run: |
+          V=$(tools/bump-version.sh show)
+          echo "VERSION=$V" >> "$GITHUB_ENV"
+          if [ "${GITHUB_REF_TYPE}" = tag ] && [ "${GITHUB_REF_NAME}" != "v$V" ]; then
+            echo "tag ${GITHUB_REF_NAME} does not match version $V" >&2
+            exit 1
+          fi
+
+      # Alpine gives a musl static binary. The script builds, runs make check,
+      # checks that the binary is static, and writes the tarball.
+      - name: Build the static binary and tarball
+        run: |
+          docker run --rm -v "$PWD:/w" -w /w alpine:3.20 \
+            sh tools/release-build.sh "${{ matrix.name }}"
+
+      - name: Build the .deb and .rpm
+        run: |
+          for fmt in deb rpm; do
+            docker run --rm -e VERSION -e ARCH="${{ matrix.goarch }}" \
+              -v "$PWD:/w" -w /w "$NFPM_IMAGE" \
+              package -f packaging/nfpm.yaml -p "$fmt" -t dist/
+          done
+          ls -l dist/*.tar.gz dist/*.deb dist/*.rpm
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: release-${{ matrix.name }}
+          path: |
+            dist/*.tar.gz
+            dist/*.deb
+            dist/*.rpm
+          if-no-files-found: error
+
+  publish:
+    name: GitHub release
+    needs: build
+    if: github.ref_type == 'tag'
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          pattern: release-*
+          path: files
+          merge-multiple: true
+
+      - name: Checksums
+        working-directory: files
+        run: sha256sum -- *.tar.gz *.deb *.rpm | tee SHA256SUMS
+
+      - name: Create the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "$GITHUB_REF_NAME" files/* \
+            --repo "$GITHUB_REPOSITORY" \
+            --title "mdrioli ${GITHUB_REF_NAME#v}" \
+            --generate-notes

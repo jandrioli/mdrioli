@@ -1,0 +1,29 @@
+# nfpm config: builds .deb and .rpm from the staged static install tree
+# (dist/stage/, made by tools/release-build.sh). The release workflow sets
+# VERSION and ARCH (amd64 or arm64). The Debian package for Ubuntu comes from
+# the PPA instead; these are for other distros and a plain download.
+name: mdrioli
+arch: ${ARCH}
+platform: linux
+version: ${VERSION}
+section: text
+priority: optional
+maintainer: Carlos Andrioli <1162055+jandrioli@users.noreply.github.com>
+description: |
+  Render Markdown in the terminal, compatible with glow.
+  A small static program in plain C with no libraries beyond the C library.
+homepage: https://github.com/jandrioli/mdrioli
+license: LGPL-3.0-or-later
+contents:
+  - src: dist/stage/usr/bin/mdrioli
+    dst: /usr/bin/mdrioli
+  - src: dist/stage/usr/share/man/man1/mdrioli.1.gz
+    dst: /usr/share/man/man1/mdrioli.1.gz
+  - src: dist/stage/usr/share/bash-completion/completions/mdrioli
+    dst: /usr/share/bash-completion/completions/mdrioli
+  - src: dist/stage/usr/share/zsh/site-functions/_mdrioli
+    dst: /usr/share/zsh/site-functions/_mdrioli
+  - src: dist/stage/usr/share/fish/vendor_completions.d/mdrioli.fish
+    dst: /usr/share/fish/vendor_completions.d/mdrioli.fish
+  - src: dist/stage/usr/share/doc/mdrioli/
+    dst: /usr/share/doc/mdrioli/
