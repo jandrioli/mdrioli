@@ -76,7 +76,9 @@ jobs:
             else
               dch -v "${VERSION}-1~${S}1" -D "$S" --force-distribution "Release ${VERSION}."
             fi
-            debuild -S -sa -k"$KEYID" \
+            # -d: a source-only build compiles nothing, so skip the
+            # build-dependency check (Launchpad does it on its builders).
+            debuild -d -S -sa -k"$KEYID" \
               -p"gpg --batch --pinentry-mode loopback --passphrase-file $RUNNER_TEMP/pass"
             cd "$GITHUB_WORKSPACE"
           done
