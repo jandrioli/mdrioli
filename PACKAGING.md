@@ -230,6 +230,45 @@ the Debian `postinst`), no `Depends`, and the nfpm `.deb` is not what Ubuntu
 users should install (they use the PPA). The build date in `--version` is the
 build time, because the release build does not set `SOURCE_DATE_EPOCH`.
 
+## Arch Linux (AUR)
+
+`packaging/arch/PKGBUILD` builds the `mdrioli` package from the tagged GitHub
+source (`.../archive/refs/tags/v<version>.tar.gz`). It runs `make`, `make check`
+and `make install PREFIX=/usr`, and installs the md4c licence under
+`/usr/share/licenses/mdrioli/`. `depends` is `glibc`; `curl` and `less` are
+optional; `python`, `zsh` and `fish` are `checkdepends` so the whole suite
+runs. The Makefile uses Arch's `CFLAGS`, `CPPFLAGS` and `LDFLAGS` and keeps
+the `_FORTIFY_SOURCE=3` that `makepkg.conf` sets.
+
+Tested in a clean `archlinux` Docker container as a non-root user:
+`makepkg --syncdeps` builds the package, `check()` passes (zsh and fish tests
+included), `namcap` has nothing to say about the `mdrioli` package, the package
+installs, and `mdrioli --version` runs. The test used a `git archive` of the
+repository as the source, with its real checksum, because the `v5.7.2` tag did
+not exist on GitHub yet. The only `namcap` error is on the automatic
+`mdrioli-debug` package (a symlink into the main package), not on `mdrioli`.
+
+Test it yourself:
+
+```sh
+docker run --rm -it -v "$PWD/packaging/arch:/in:ro" archlinux bash
+# inside: pacman -Syu --noconfirm base-devel sudo; useradd -m b;
+#   echo 'b ALL=(ALL) NOPASSWD: ALL' >/etc/sudoers.d/b; cp -r /in /home/b/p;
+#   chown -R b: /home/b/p; su b -c 'cd ~/p && makepkg -si'
+```
+
+To publish it (needs an AUR account and an SSH key, which only you can set up):
+
+1. Push the `v<version>` tag first: the PKGBUILD downloads it, and `sha256sums`
+   is `SKIP` until then.
+2. `cd packaging/arch && updpkgsums` (from `pacman-contrib`), then
+   `makepkg --printsrcinfo > .SRCINFO`.
+3. `git clone ssh://aur@aur.archlinux.org/mdrioli.git`, copy in `PKGBUILD` and
+   `.SRCINFO`, commit and push. Each release after that: bump `pkgver`, reset
+   `pkgrel=1`, run `updpkgsums`, regenerate `.SRCINFO`.
+4. Check the name `mdrioli` is free on the AUR first. A `mdrioli-bin` package
+   that unpacks the release tarball is possible later.
+
 ## Step 6: what users do
 
 ```sh
@@ -310,7 +349,7 @@ Rules to keep:
 | Your own apt repository (`aptly`, `reprepro`) | Any web server; you build the packages yourself and sign the repository |
 | Debian itself | Needs a Debian sponsor and mentors.debian.net; slower and the most trusted. `debian/` here is a base for it, but would need the system md4c and stricter `copyright` review |
 | Fedora COPR | Closest to a PPA: a `.spec` file, and COPR builds RPMs on its servers, directly from the GitHub repository. Not written yet; the release workflow's unsigned `.rpm` is the stopgap |
-| Arch AUR | A `PKGBUILD` recipe only: the AUR hosts no binaries, users build with `makepkg`. A `mdrioli-bin` recipe can point at the release tarball. Not written yet. Test in an `archlinux` container |
+| Arch AUR | `packaging/arch/PKGBUILD` is written and tested (see "Arch Linux"). The AUR hosts recipes, not binaries: users build with `makepkg` or an AUR helper. Not published yet |
 | Alpine `APKBUILD`, Homebrew tap | Each is a small recipe that runs `make` and `make install PREFIX=/usr DESTDIR=...`. Not written yet |
 | openSUSE Build Service | One service that builds `.deb`, `.rpm` and Arch packages for many distros from one source; more setup |
 | FreeBSD, OpenBSD, macOS (ports, Homebrew) | Not prepared. These are recipes that download a tagged release tarball (`make dist`) and run `make` and `make install PREFIX=...`; write one when someone asks. Before saying "builds on macOS/FreeBSD" in the README, run `make && make check` once on that system. The Makefile has macOS and BSD feature macros, but only Linux (x86-64, 32-bit ARM) has been tested |
@@ -325,4 +364,5 @@ Rules to keep:
 5. Tag `v<version>`: the `ppa` workflow uploads every series, the `release`
    workflow publishes the binaries. Read the Launchpad build logs for every
    architecture and series.
-6. Then the other recipes: Arch, Fedora COPR, Alpine, Homebrew.
+6. Then the other recipes: Arch (done, not published), Fedora COPR, Alpine,
+   Homebrew.

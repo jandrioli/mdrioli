@@ -1,0 +1,44 @@
+# Maintainer: Carlos Andrioli <1162055+jandrioli@users.noreply.github.com>
+#
+# Build from the tagged GitHub source. After a release, update pkgver and run
+# `updpkgsums` (pacman-contrib), then `makepkg --printsrcinfo > .SRCINFO`.
+# See PACKAGING.md.
+pkgname=mdrioli
+pkgver=5.7.2
+pkgrel=1
+pkgdesc='Render Markdown in the terminal, compatible with glow'
+arch=('x86_64' 'aarch64' 'armv7h')
+url='https://github.com/jandrioli/mdrioli'
+# mdrioli itself is LGPL-3.0-or-later; the vendored md4c and the glamour
+# theme files are MIT.
+license=('LGPL-3.0-or-later' 'MIT')
+depends=('glibc')
+makedepends=('gcc' 'make')
+# zsh and fish let tests/completion.sh check those completion scripts.
+checkdepends=('python' 'zsh' 'fish')
+optdepends=('curl: open web pages and GitHub or GitLab repositories'
+            'less: pager for long output')
+source=("$pkgname-$pkgver.tar.gz::$url/archive/refs/tags/v$pkgver.tar.gz")
+# Fill in with `updpkgsums` once the v$pkgver tag exists.
+sha256sums=('SKIP')
+
+build() {
+  cd "$pkgname-$pkgver"
+  # The Makefile uses CFLAGS, CPPFLAGS and LDFLAGS from makepkg.conf and keeps
+  # the _FORTIFY_SOURCE level set there.
+  make
+}
+
+check() {
+  cd "$pkgname-$pkgver"
+  make check
+}
+
+package() {
+  cd "$pkgname-$pkgver"
+  make DESTDIR="$pkgdir" PREFIX=/usr install
+  # MIT asks for its notice to travel with the code. This is md4c's; the theme
+  # files (also MIT, from glamour) have no separate licence file in the source.
+  install -Dm644 src/md4c/LICENSE.md \
+    "$pkgdir/usr/share/licenses/$pkgname/md4c-LICENSE.md"
+}
