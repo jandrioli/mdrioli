@@ -19,8 +19,7 @@ checkdepends=('python' 'zsh' 'fish')
 optdepends=('curl: open web pages and GitHub or GitLab repositories'
             'less: pager for long output')
 source=("$pkgname-$pkgver.tar.gz::$url/archive/refs/tags/v$pkgver.tar.gz")
-# Fill in with `updpkgsums` once the v$pkgver tag exists.
-sha256sums=('SKIP')
+sha256sums=('5e91564b64bfb2191859cf210e64ac363938038f7a7e3b0c0f6c2740936394ac')
 
 build() {
   cd "$pkgname-$pkgver"

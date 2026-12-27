@@ -243,9 +243,8 @@ the `_FORTIFY_SOURCE=3` that `makepkg.conf` sets.
 Tested in a clean `archlinux` Docker container as a non-root user:
 `makepkg --syncdeps` builds the package, `check()` passes (zsh and fish tests
 included), `namcap` has nothing to say about the `mdrioli` package, the package
-installs, and `mdrioli --version` runs. The test used a `git archive` of the
-repository as the source, with its real checksum, because the `v5.7.2` tag did
-not exist on GitHub yet. The only `namcap` error is on the automatic
+installs, and `mdrioli --version` runs. It was then rebuilt from the real
+`v5.7.2` tag tarball with its real checksum (`sha256sums` is filled in for 5.7.2). The only `namcap` error is on the automatic
 `mdrioli-debug` package (a symlink into the main package), not on `mdrioli`.
 
 Test it yourself:
@@ -259,8 +258,8 @@ docker run --rm -it -v "$PWD/packaging/arch:/in:ro" archlinux bash
 
 To publish it (needs an AUR account and an SSH key, which only you can set up):
 
-1. Push the `v<version>` tag first: the PKGBUILD downloads it, and `sha256sums`
-   is `SKIP` until then.
+1. Push the `v<version>` tag first: the PKGBUILD downloads it. For a new
+   version `sha256sums` is wrong until you run `updpkgsums`.
 2. `cd packaging/arch && updpkgsums` (from `pacman-contrib`), then
    `makepkg --printsrcinfo > .SRCINFO`.
 3. `git clone ssh://aur@aur.archlinux.org/mdrioli.git`, copy in `PKGBUILD` and
