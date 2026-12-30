@@ -15,6 +15,10 @@
 #include <stdbool.h>
 #include <stddef.h>
 
+/* The most a buffer holds: hostile input must not eat all memory. */
+#define SB_MAX_MIB 512U
+#define SB_MAX_BYTES ((size_t)SB_MAX_MIB * 1024U * 1024U)
+
 typedef struct {
     char *text;
     size_t length;

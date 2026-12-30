@@ -23,8 +23,7 @@ typedef enum {
 
 /*
  * source NULL or "-" reads standard input. With allow_large_input false,
- * input over 64 MiB is refused; with true, only the 512 MiB buffer cap
- * remains.
+ * input over 64 MiB is refused; with true, the limit is SB_MAX_BYTES.
  */
 source_result_t source_load(const char *source, bool allow_large_input,
                             strbuf_t *text, char *message, size_t message_size);

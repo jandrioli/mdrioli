@@ -11,8 +11,6 @@
 
 #define SB_INITIAL_CAPACITY 64U
 #define SB_GROWTH_FACTOR 2U
-#define SB_MAX_BYTES                                                           \
-    ((size_t)512U * 1024U * 1024U) /* hostile input must not eat all memory */
 
 void sb_init(strbuf_t *sb)
 {

@@ -17,7 +17,6 @@
 /* /dev/zero must not eat the RAM */
 #define MAX_INPUT_MIB 64U
 #define MAX_INPUT_BYTES ((size_t)MAX_INPUT_MIB * 1024U * 1024U)
-#define UNLIMITED_INPUT ((size_t)-1) /* --allow-large-input: sb caps at 512 MiB */
 #define URL_SIZE 512U
 #define FETCH_TIMEOUT_SECONDS "20"
 #define FETCH_MAX_BYTES "20000000"
@@ -31,12 +30,11 @@
 
 typedef enum {
     READ_OK = 0,
-    READ_ERR_TOO_LARGE, /* over MAX_INPUT_BYTES: reading stopped there */
+    READ_ERR_TOO_LARGE, /* over the limit: reading stopped there */
     READ_ERR_FAILED     /* read error, or out of memory */
 } read_result_t;
 
-static read_result_t read_stream(FILE *stream, strbuf_t *text,
-                                 size_t max_bytes)
+static read_result_t read_stream(FILE *stream, strbuf_t *text, size_t max_bytes)
 {
     char chunk[READ_CHUNK_SIZE];
     size_t count = 0U;
@@ -48,7 +46,7 @@ static read_result_t read_stream(FILE *stream, strbuf_t *text,
             sb_add(text, chunk, count);
         }
         if (text->is_failed) {
-            return READ_ERR_FAILED; /* 512 MiB buffer cap, or out of memory */
+            return READ_ERR_FAILED; /* out of memory */
         } else {
             /* Nothing */
         }
@@ -58,13 +56,14 @@ static read_result_t read_stream(FILE *stream, strbuf_t *text,
 
 /* Says why reading `name` (a path, or "standard input") failed. */
 static void describe_read_error(read_result_t result, const char *name,
-                                char *message, size_t message_size)
+                                bool allow_large_input, char *message,
+                                size_t message_size)
 {
     switch (result) {
         case READ_ERR_TOO_LARGE:
             (void)snprintf(message, message_size,
                            "%s is over %u MiB, the most mdrioli reads", name,
-                           MAX_INPUT_MIB);
+                           allow_large_input ? SB_MAX_MIB : MAX_INPUT_MIB);
             break;
         case READ_ERR_FAILED:
         case READ_OK: /* not called for success; keep a message anyway */
@@ -105,11 +104,11 @@ static source_result_t load_file(const char *path, bool allow_large_input,
         return SOURCE_ERR_FAILED;
     }
     result = read_stream(file, text,
-                         allow_large_input ? UNLIMITED_INPUT
-                                           : MAX_INPUT_BYTES);
+                         allow_large_input ? SB_MAX_BYTES : MAX_INPUT_BYTES);
     (void)fclose(file);
     if (READ_OK != result) {
-        describe_read_error(result, path, message, message_size);
+        describe_read_error(result, path, allow_large_input, message,
+                            message_size);
         return SOURCE_ERR_FAILED;
     }
     return SOURCE_OK;
@@ -235,11 +234,11 @@ source_result_t source_load(const char *source, bool allow_large_input,
     read_result_t result = READ_OK;
 
     if ((NULL == source) || (0 == strcmp(source, "-"))) {
-        result = read_stream(stdin, text, allow_large_input ? UNLIMITED_INPUT
-                                                            : MAX_INPUT_BYTES);
+        result = read_stream(
+            stdin, text, allow_large_input ? SB_MAX_BYTES : MAX_INPUT_BYTES);
         if (READ_OK != result) {
-            describe_read_error(result, "standard input", message,
-                                message_size);
+            describe_read_error(result, "standard input", allow_large_input,
+                                message, message_size);
             return SOURCE_ERR_FAILED;
         }
         return SOURCE_OK;
