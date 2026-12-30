@@ -237,7 +237,15 @@ awk 'BEGIN { for (i = 0; i < 4200000; i++) print "some words here\n" }' |
     exit 1
   }
 echo "ok: --allow-large-input accepts more than 64 MiB"
+glow_major=
 if command -v glow >/dev/null 2>&1; then
+  # "glow version 2.1.2 (d37e988)" gives 2; an unknown format gives nothing.
+  glow_major=$(glow --version 2>/dev/null |
+    sed -n 's/^glow version v*\([0-9][0-9]*\)\..*/\1/p')
+fi
+if [ -n "${glow_major}" ] && [ "${glow_major}" -lt 3 ]; then
+  echo "skip: glow ${glow_major}.x is older than 3.0, colour comparison not run"
+elif command -v glow >/dev/null 2>&1; then
   tmp=$(mktemp -d)
   for style in dark light dracula tokyo-night pink; do
     limit 20 env CLICOLOR_FORCE=1 COLORTERM=truecolor \
