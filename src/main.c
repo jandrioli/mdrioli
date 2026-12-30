@@ -163,12 +163,22 @@ static bool choose_style(const char *requested, bool has_color,
     }
     choice->is_plain = is_plain_name(name);
     if (is_style_path(name)) {
-        return load_path_style(name, &choice->theme, message, size);
+        if (!load_path_style(name, &choice->theme, message, size)) {
+            theme_free(&choice->theme);
+            return false;
+        } else {
+            return true;
+        }
+    } else {
+        /* Nothing */
     }
     if (!load_named_style(name, &choice->theme)) {
         (void)snprintf(message, size, "specified style does not exist: %s",
                        name);
+        theme_free(&choice->theme);
         return false;
+    } else {
+        /* Nothing */
     }
     if (choice->is_plain) {
         (void)snprintf(choice->theme.span_prefix[STYLE_STRIKE],
