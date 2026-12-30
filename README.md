@@ -6,7 +6,9 @@
 <br/>
 **Author:** Carlos Andrioli.
 
-**Copyright:** (C) 2026 Carlos Andrioli. Licence: LGPL (GNU Lesser General
+**Copyright:** (C) 2026 Carlos Andrioli.
+<br/>
+Licence: LGPL (GNU Lesser General
 Public Licence, version 3 or later; `SPDX-License-Identifier:
 LGPL-3.0-or-later`).
 
