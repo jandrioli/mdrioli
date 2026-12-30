@@ -36,6 +36,7 @@ void rend_init(renderer_t *r, const render_options_t *options)
 
     memset(r, 0, sizeof(*r));
     r->out = options->out;
+    r->is_flattened = options->is_flattened;
     r->width = options->width;
     r->use_color = options->use_color;
     r->use_hyperlinks = options->use_hyperlinks && options->use_color;
@@ -539,7 +540,14 @@ render_result_t rend_begin_target(renderer_t *r, const char *url, size_t size,
     target_state_t *target = NULL;
 
     if (r->target_count >= RENDER_MAX_TARGETS) {
-        return RENDER_ERR_NESTING;
+        /* Too deep: keep only the text, and let the caller report it. */
+        r->flat_count++;
+        if (NULL != r->is_flattened) {
+            *r->is_flattened = true;
+        } else {
+            /* Nothing */
+        }
+        return RENDER_OK;
     } else {
         /* Nothing */
     }
@@ -634,6 +642,12 @@ void rend_end_target(renderer_t *r, bool is_image)
 {
     target_state_t *target = NULL;
 
+    if (r->flat_count > 0U) {
+        r->flat_count--;
+        return;
+    } else {
+        /* Nothing */
+    }
     if (0U == r->target_count) {
         return;
     } else {

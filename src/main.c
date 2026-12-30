@@ -197,6 +197,18 @@ static FILE *open_output(bool use_pager)
     return (NULL != pipe_out) ? pipe_out : stdout;
 }
 
+static void report_flattened(bool is_flattened)
+{
+    if (true == is_flattened) {
+        (void)fprintf(stderr,
+                      "Error: links and images nested deeper than %u are "
+                      "shown as plain text\n",
+                      RENDER_MAX_TARGETS);
+    } else {
+        /* Nothing */
+    }
+}
+
 static int show(const cli_options_t *options, const char *markdown, size_t size,
                 style_choice_t *choice)
 {
@@ -205,8 +217,10 @@ static int show(const cli_options_t *options, const char *markdown, size_t size,
     FILE *out = NULL;
     render_result_t result = RENDER_OK;
     live_result_t live = LIVE_OK;
+    bool is_flattened = false;
 
     render.width = render_width(options);
+    render.is_flattened = &is_flattened;
     render.use_color = !choice->is_plain && wants_color();
     render.use_hyperlinks = options->use_links;
     render.theme = &choice->theme;
@@ -217,6 +231,7 @@ static int show(const cli_options_t *options, const char *markdown, size_t size,
         live = live_run(markdown, size, &render, options->use_haze,
                         source_is_local_file(options->source) ? options->source
                                                               : NULL);
+        report_flattened(is_flattened); /* after the screen is restored */
         if (LIVE_OK != live) {
             (void)fprintf(stderr, "Error: --live needs a colour terminal\n");
         }
@@ -228,6 +243,7 @@ static int show(const cli_options_t *options, const char *markdown, size_t size,
     if (out != stdout) {
         (void)pclose(out);
     }
+    report_flattened(is_flattened);
     if (RENDER_OK != result) {
         (void)fprintf(stderr, "Error: %s\n", render_result_name(result));
     }

@@ -21,6 +21,9 @@ typedef enum {
     RENDER_ERR_UNKNOWN_EVENT
 } render_result_t;
 
+/* Open links and images; deeper ones are shown as plain text. */
+#define RENDER_MAX_TARGETS 64U
+
 typedef struct {
     FILE *out;
     size_t width;                  /* total columns, margins included */
@@ -28,6 +31,7 @@ typedef struct {
     bool use_hyperlinks;           /* clickable links (needs use_color) */
     const theme_t *theme;          /* colours; required */
     const fx_gradient_t *gradient; /* NULL = flat heading colours */
+    bool *is_flattened;            /* set if a link was too deep; may be NULL */
 } render_options_t;
 
 render_result_t render_markdown(const char *input, size_t size,

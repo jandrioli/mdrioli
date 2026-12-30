@@ -19,7 +19,6 @@
 
 #define RENDER_MAX_SEGMENTS 64U
 #define RENDER_MAX_LISTS 32U
-#define RENDER_MAX_TARGETS 64U /* links and images can nest */
 
 typedef struct {
     char *first_text; /* printed on the first line of the block */
@@ -59,6 +58,8 @@ typedef struct {
     strbuf_t code_text;    /* code or HTML block being built */
     target_state_t targets[RENDER_MAX_TARGETS];
     size_t target_count;
+    size_t flat_count; /* open links beyond RENDER_MAX_TARGETS */
+    bool *is_flattened;
     segment_t segments[RENDER_MAX_SEGMENTS];
     size_t segment_count;
     list_state_t lists[RENDER_MAX_LISTS];

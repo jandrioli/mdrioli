@@ -118,6 +118,26 @@ echo '[before ![alt](http://i/x.png) AFTER](http://page)' |
   }
 rm -rf "$work"
 echo "ok: the outer link resumes after an image"
+# 3f3. Nesting beyond the limit becomes plain text, with a message.
+work=$(mktemp -d)
+open=
+close=
+i=0
+while [ "$i" -lt 70 ]; do
+  open="${open}!["
+  close="${close}](u)"
+  i=$((i + 1))
+done
+echo "${open}core${close}" | ./mdrioli -s notty -w 0 - >"$work/out" 2>"$work/err"
+{ grep -q -F core "$work/out" &&
+  grep -q -F 'nested deeper than 64' "$work/err" &&
+  [ "$(grep -o 'Image:' "$work/out" | wc -l)" -eq 64 ]; } ||
+  {
+    echo "FAIL: 70 nested images are not flattened with a message"
+    exit 1
+  }
+rm -rf "$work"
+echo "ok: nesting beyond 64 is shown as plain text"
 # 4. Limits: a style file with absurd numbers (found by AFL++, it used to hang),
 #    a huge width, and endless input must all end quickly.
 # shellcheck disable=SC2016 # the backticks are Markdown, not a command
