@@ -7,6 +7,7 @@ export DEB_BUILD_MAINT_OPTIONS = hardening=+all
 %:
 	dh $@
 
-# The Makefile installs under /usr/local unless told otherwise.
+# The Makefile installs under /usr/local unless told otherwise. Debian's zsh
+# searches vendor-completions, not /usr/share/zsh/site-functions.
 override_dh_auto_install:
-	dh_auto_install -- PREFIX=/usr
+	dh_auto_install -- PREFIX=/usr ZSHDIR=/usr/share/zsh/vendor-completions

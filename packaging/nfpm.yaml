@@ -21,8 +21,13 @@ contents:
     dst: /usr/share/man/man1/mdrioli.1.gz
   - src: dist/stage/usr/share/bash-completion/completions/mdrioli
     dst: /usr/share/bash-completion/completions/mdrioli
+  # Debian's zsh searches vendor-completions; RPM distros use site-functions.
+  - src: dist/stage/usr/share/zsh/site-functions/_mdrioli
+    dst: /usr/share/zsh/vendor-completions/_mdrioli
+    packager: deb
   - src: dist/stage/usr/share/zsh/site-functions/_mdrioli
     dst: /usr/share/zsh/site-functions/_mdrioli
+    packager: rpm
   - src: dist/stage/usr/share/fish/vendor_completions.d/mdrioli.fish
     dst: /usr/share/fish/vendor_completions.d/mdrioli.fish
   - src: dist/stage/usr/share/doc/mdrioli/
