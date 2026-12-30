@@ -228,6 +228,14 @@ rm -f "${TMPDIR:-/tmp}/mdrioli-limits.md"
     exit 1
   }
 echo "ok: --allow-large-input is reported as ignored for a URL"
+# --allow-large-input lifts the limit for files and pipes.
+dd if=/dev/zero bs=1000000 count=70 2>/dev/null |
+  limit 120 ./mdrioli --allow-large-input -s notty - >/dev/null 2>&1 ||
+  {
+    echo "FAIL: --allow-large-input did not accept 70 MB"
+    exit 1
+  }
+echo "ok: --allow-large-input accepts more than 64 MiB"
 if command -v glow >/dev/null 2>&1; then
   tmp=$(mktemp -d)
   for style in dark light dracula tokyo-night pink; do
