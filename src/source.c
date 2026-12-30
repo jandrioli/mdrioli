@@ -155,7 +155,11 @@ static source_result_t fetch_url(const char *url, const char *accept,
     } else {
         (void)close(pipe_fds[0]);
     }
-    (void)waitpid(child, &status, 0);
+    if (child > 0) {
+        (void)waitpid(child, &status, 0);
+    } else {
+        /* Nothing: fork failed, so there is no child to reap */
+    }
     if (!is_read || !WIFEXITED(status) || (0 != WEXITSTATUS(status))) {
         (void)snprintf(message, message_size, "unable to fetch %s", url);
         return SOURCE_ERR_FAILED;
