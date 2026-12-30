@@ -77,6 +77,17 @@ done
 sh tests/completion.sh
 # 3d. --live keys in a pseudo-terminal: scrolling, counts, search, help, F.
 limit 60 "$PYTHON" -I tests/live_keys.py ./mdrioli
+# 3e. A bad width: in the config file must not erase style:, and -w takes
+# plain digits only, as glow does.
+work=$(mktemp -d)
+printf 'style: ascii\nwidth: abc\n' >"$work/c.yml"
+echo '**bold**' | ./mdrioli --config "$work/c.yml" - | grep -q -F '**bold**' ||
+  {
+    echo "FAIL: a bad width in the config file changed the style"
+    exit 1
+  }
+rm -rf "$work"
+echo "ok: a bad width in the config file keeps the style"
 # 4. Limits: a style file with absurd numbers (found by AFL++, it used to hang),
 #    a huge width, and endless input must all end quickly.
 # shellcheck disable=SC2016 # the backticks are Markdown, not a command

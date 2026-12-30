@@ -358,6 +358,7 @@ static void apply_config_line(cli_options_t *options, char *line,
     char *colon = NULL;
     char *key = NULL;
     char *value = NULL;
+    char error[1] = {0};
 
     if (NULL != hash) {
         *hash = '\0';
@@ -376,7 +377,8 @@ static void apply_config_line(cli_options_t *options, char *line,
         (void)snprintf(style_storage, style_size, "%s", value);
         options->style = style_storage;
     } else if ((0 == strcmp(key, "width")) && !options->has_width) {
-        (void)set_width(options, value, style_storage, 1U);
+        /* The error is ignored, but must not overwrite the style value. */
+        (void)set_width(options, value, error, sizeof(error));
     } else if ((0 == strcmp(key, "pager")) && !options->has_pager_flag) {
         options->use_pager = (0 == strcmp(value, "true"));
     } else {
