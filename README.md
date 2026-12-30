@@ -284,6 +284,10 @@ the ones in those containers, and the `man` programs of macOS and the BSDs.
 The bash script uses `compopt` (bash 4) only with a fallback, which is why 3.2
 works.
 
+The fish script was parsed again with fish 3.7.0 (`fish --no-execute`, run by
+`make check`) on 2026-12-30, after `--allow-large-input` was added. That checks
+its syntax only, not what Tab offers.
+
 ## Version
 
 The version (currently 5.7.2) lives in `src/VERSION.h` as three numbers
