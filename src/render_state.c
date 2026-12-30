@@ -512,14 +512,21 @@ void rend_emit_rule(renderer_t *r)
     char sgr[GRADIENT_SGR_SIZE];
     const char *rule = r->theme->rule_text;
     size_t column = 0U;
-    size_t rule_width = text_visible_width(rule, strlen(rule));
+    size_t position = 0U;
+    size_t byte_count = 0U;
+    size_t rule_length = strlen(rule);
 
     sb_init(&text);
     if (r->use_color && (NULL != r->gradient)) {
-        for (column = 0U; column < rule_width; column++) {
+        /* Step by UTF-8 character, not byte: the theme text can be wide. */
+        while (position < rule_length) {
             fx_gradient_sgr(r->gradient, column, sgr, sizeof(sgr));
             sb_add_str(&text, sgr);
-            sb_add_char(&text, rule[column]);
+            byte_count = 0U;
+            column += text_codepoint_width(
+                (const unsigned char *)&rule[position], &byte_count);
+            sb_add(&text, &rule[position], byte_count);
+            position += byte_count;
         }
         sb_add_str(&text, SGR_RESET_TEXT);
     } else if (r->use_color) {

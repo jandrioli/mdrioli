@@ -138,6 +138,18 @@ echo "${open}core${close}" | ./mdrioli -s notty -w 0 - >"$work/out" 2>"$work/err
   }
 rm -rf "$work"
 echo "ok: nesting beyond 64 is shown as plain text"
+# 3g. A gradient rule must not split UTF-8 characters.
+work=$(mktemp -d)
+printf '{"hr":{"format":"\\n\342\224\200\342\224\200\\n"}}' >"$work/hr.json"
+printf -- '---\n' |
+  CLICOLOR_FORCE=1 ./mdrioli -s "$work/hr.json" --gradient - |
+  grep -q -F "$(printf 'm\342\224\200\033')" ||
+  {
+    echo "FAIL: the gradient rule splits UTF-8 characters"
+    exit 1
+  }
+rm -rf "$work"
+echo "ok: the gradient rule keeps UTF-8 characters whole"
 # 4. Limits: a style file with absurd numbers (found by AFL++, it used to hang),
 #    a huge width, and endless input must all end quickly.
 # shellcheck disable=SC2016 # the backticks are Markdown, not a command
