@@ -57,7 +57,7 @@ Some navigation/search as implemented in less/more/tail: see --help.
 | Coding standard | Self-review against `CODING.md` sections 2 and 3 | applied; deviations recorded below |
 | Behaviour vs glow | `tests/run.sh`: golden output, and every character's colour and attributes against glow for 5 styles; 21 commands and error cases against glow 3.0.0 | 0 differences; same exit codes and messages |
 | Real documents | 46 real-world Markdown documents (design notes, specifications, tables, diagrams) | all render; text matches glow except the differences listed below |
-| Platforms | Built and `make check` run on Ubuntu, Debian, Fedora, Arch, Alpine (dynamic and static) and on a 32-bit ARM board (Tinker Board S); sanitizer build run on the board 858 times (see "Platforms") | 0 warnings, all tests pass; 1 bug found by the 32-bit run (`--width` read with a 32-bit `strtoul`), fixed. macOS, BSD and arm64 are not tested |
+| Platforms | Built and `make check` run on Ubuntu, Debian, Fedora, Arch, Alpine (dynamic and static) and on a 32-bit ARM board (Tinker Board S); sanitizer build run on the board 858 times (see "Platforms") | 0 warnings, all tests pass; 1 bug found by the 32-bit run (`--width` read with a 32-bit `strtoul`), fixed. macOS and arm64 are not tested; for the BSDs see "Platforms" |
 | Interactive | `--live` driven in a pseudo-terminal | 44 frames in 3 s, scrolling, clean exit, screen restored |
 
 **Not done, so do not read more into the table than it says:** the fuzzing
@@ -251,7 +251,7 @@ run `gmake`, not `make`. If the feature-test macro is wrong for a system, set
 | macOS (arm64, x86-64) | Not tested. CI job written; feature macro `_DARWIN_C_SOURCE` is a guess |
 | FreeBSD 15.2 (amd64, virtual machine) | **Built and `gmake check` passed** (2026-12-30) with clang 21.1.8 and gcc 14.2.0, 0 warnings; also with ASan + UBSan. Not run there: the colour comparison against glow (the packaged glow is 2.1.2) |
 | OpenBSD 8.0 (amd64, virtual machine) | **Built and `gmake check` passed** (2026-12-30), 0 warnings; also with UBSan in trap mode, without its `function` check (that check reads program code, which OpenBSD makes execute-only, and segfaults). Not run there: the colour comparison against glow (glow is not installed) |
-| NetBSD | Not tested by hand. The CI job (NetBSD 10.0) passed on commit `389ad11` |
+| NetBSD 11.1 (amd64, virtual machine) | **Built and `gmake check` passed** (2026-12-30) with gcc 12.5.0, 0 warnings; also with ASan + UBSan, after turning ASLR off for the binary (`paxctl +a`), which ASan there requires. Not run there: the colour comparison against glow and ShellCheck (neither is installed). The CI job (NetBSD 10.0) passed on commit `389ad11` |
 | Windows | Not supported (uses `fork`, `exec`, termios). WSL runs the Linux build; a native port is only a plan, see `WINDOWS.md` |
 
 CI is in `.github/workflows/ci.yml`. It has never run on GitHub: treat every
