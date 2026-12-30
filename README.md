@@ -250,7 +250,8 @@ run `gmake`, not `make`. If the feature-test macro is wrong for a system, set
 | Linux arm64 | Not tested. The Makefile skips x86-only flags; CI has a job |
 | macOS (arm64, x86-64) | Not tested. CI job written; feature macro `_DARWIN_C_SOURCE` is a guess |
 | FreeBSD 15.2 (amd64, virtual machine) | **Built and `gmake check` passed** (2026-12-30) with clang 21.1.8 and gcc 14.2.0, 0 warnings; also with ASan + UBSan. Not run there: the colour comparison against glow (the packaged glow is 2.1.2) |
-| OpenBSD, NetBSD | Not tested by hand. The CI jobs (OpenBSD 7.5, NetBSD 10.0) passed on commit `389ad11` |
+| OpenBSD 8.0 (amd64, virtual machine) | **Built and `gmake check` passed** (2026-12-30), 0 warnings; also with UBSan in trap mode, without its `function` check (that check reads program code, which OpenBSD makes execute-only, and segfaults). Not run there: the colour comparison against glow (glow is not installed) |
+| NetBSD | Not tested by hand. The CI job (NetBSD 10.0) passed on commit `389ad11` |
 | Windows | Not supported (uses `fork`, `exec`, termios). WSL runs the Linux build; a native port is only a plan, see `WINDOWS.md` |
 
 CI is in `.github/workflows/ci.yml`. It has never run on GitHub: treat every
