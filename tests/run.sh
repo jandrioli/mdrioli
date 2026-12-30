@@ -228,8 +228,9 @@ rm -f "${TMPDIR:-/tmp}/mdrioli-limits.md"
     exit 1
   }
 echo "ok: --allow-large-input is reported as ignored for a URL"
-# --allow-large-input lifts the limit for files and pipes.
-dd if=/dev/zero bs=1000000 count=70 2>/dev/null |
+# --allow-large-input lifts the limit for files and pipes. 71 MB of short
+# paragraphs: one endless line, as from /dev/zero, needs about 2 GB of memory.
+awk 'BEGIN { for (i = 0; i < 4200000; i++) print "some words here\n" }' |
   limit 120 ./mdrioli --allow-large-input -s notty - >/dev/null 2>&1 ||
   {
     echo "FAIL: --allow-large-input did not accept 70 MB"
