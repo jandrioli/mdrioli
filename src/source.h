@@ -24,9 +24,13 @@ typedef enum {
 /*
  * source NULL or "-" reads standard input. With allow_large_input false,
  * input over 64 MiB is refused; with true, the limit is SB_MAX_BYTES.
+ * A URL is always capped at 20 MB.
  */
 source_result_t source_load(const char *source, bool allow_large_input,
                             strbuf_t *text, char *message, size_t message_size);
+
+/* True when source_load would fetch source from the network. */
+bool source_is_url(const char *source);
 
 /*
  * True when source_load would read source as a local regular file, so it

@@ -219,6 +219,15 @@ else
   echo "ok: input over 64 MiB is refused"
 fi
 rm -f "${TMPDIR:-/tmp}/mdrioli-limits.md"
+# 4b. --allow-large-input says that it does nothing for a URL.
+# Port 1 on localhost refuses at once, so no network is needed.
+./mdrioli --allow-large-input http://127.0.0.1:1/ 2>&1 |
+  grep -q -F 'has no effect on a URL' ||
+  {
+    echo "FAIL: --allow-large-input does not say it is ignored for a URL"
+    exit 1
+  }
+echo "ok: --allow-large-input is reported as ignored for a URL"
 if command -v glow >/dev/null 2>&1; then
   tmp=$(mktemp -d)
   for style in dark light dracula tokyo-night pink; do

@@ -255,6 +255,19 @@ source_result_t source_load(const char *source, bool allow_large_input,
     }
 }
 
+bool source_is_url(const char *source)
+{
+    char url[URL_SIZE];
+
+    if ((NULL == source) || (0 == strcmp(source, "-"))) {
+        return false;
+    } else {
+        /* Nothing */
+    }
+    return is_http_url(source) || (readme_url(source, url, sizeof(url)) &&
+                                   (0 != access(source, F_OK)));
+}
+
 bool source_is_local_file(const char *source)
 {
     struct stat info;

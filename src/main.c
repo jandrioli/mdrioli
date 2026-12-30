@@ -284,7 +284,10 @@ static int run_render(cli_options_t *options)
         return fail("TUI mode (-t, -a, -l, or no argument on a terminal) is "
                     "not implemented; give a file, - or a URL");
     }
-    if (options->allow_large_input) {
+    if (options->allow_large_input && source_is_url(options->source)) {
+        (void)fprintf(stderr, "Warning: --allow-large-input has no effect on "
+                              "a URL (limit 20 MB)\n");
+    } else if (options->allow_large_input) {
         (void)fprintf(stderr, "Warning: --allow-large-input lifts the 64 MiB "
                               "input limit; use it at your own risk\n");
     } else {
