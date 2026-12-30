@@ -96,6 +96,14 @@ for width in +5 ' 5'; do
   fi
 done
 echo "ok: -w rejects a sign and leading spaces"
+# 3f. An image inside a link: both addresses are shown.
+echo '[![alt](http://i/x.png)](http://page)' | ./mdrioli -s notty -w 80 - |
+  grep -q 'http://i/x.png.*http://page' ||
+  {
+    echo "FAIL: nested link: an address is lost"
+    exit 1
+  }
+echo "ok: an image inside a link shows both addresses"
 # 4. Limits: a style file with absurd numbers (found by AFL++, it used to hang),
 #    a huge width, and endless input must all end quickly.
 # shellcheck disable=SC2016 # the backticks are Markdown, not a command

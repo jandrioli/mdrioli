@@ -19,6 +19,7 @@
 
 #define RENDER_MAX_SEGMENTS 64U
 #define RENDER_MAX_LISTS 32U
+#define RENDER_MAX_TARGETS 64U /* links and images can nest */
 
 typedef struct {
     char *first_text; /* printed on the first line of the block */
@@ -35,6 +36,14 @@ typedef struct {
     unsigned int counter;
 } list_state_t;
 
+/* One open link or image; a stack, because an image can sit inside a link. */
+typedef struct {
+    strbuf_t target;   /* cleaned URL */
+    size_t text_start; /* inline_text length where the target text starts */
+    size_t id;         /* link table id */
+    bool is_autolink;
+} target_state_t;
+
 typedef struct {
     FILE *out;
     size_t width;
@@ -47,7 +56,8 @@ typedef struct {
     strbuf_t footnotes;    /* "[n] url" lines waiting for the table end */
     strbuf_t inline_text;  /* paragraph, heading or table cell being built */
     strbuf_t code_text;    /* code or HTML block being built */
-    strbuf_t link_target;
+    target_state_t targets[RENDER_MAX_TARGETS];
+    size_t target_count;
     segment_t segments[RENDER_MAX_SEGMENTS];
     size_t segment_count;
     list_state_t lists[RENDER_MAX_LISTS];
@@ -61,9 +71,6 @@ typedef struct {
     bool is_in_table_head;
     table_align_t cell_align;
     table_t table;
-    size_t link_text_start;
-    size_t link_id;
-    bool is_autolink;
     render_result_t failure; /* first error seen; RENDER_OK if none */
 } renderer_t;
 

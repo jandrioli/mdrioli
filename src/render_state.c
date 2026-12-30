@@ -32,6 +32,8 @@ static void record_failure(renderer_t *r, render_result_t failure)
 
 void rend_init(renderer_t *r, const render_options_t *options)
 {
+    size_t index = 0U;
+
     memset(r, 0, sizeof(*r));
     r->out = options->out;
     r->width = options->width;
@@ -44,12 +46,16 @@ void rend_init(renderer_t *r, const render_options_t *options)
     sb_init(&r->footnotes);
     sb_init(&r->inline_text);
     sb_init(&r->code_text);
-    sb_init(&r->link_target);
+    for (index = 0U; index < RENDER_MAX_TARGETS; index++) {
+        sb_init(&r->targets[index].target);
+    }
     table_init(&r->table);
 }
 
 void rend_cleanup(renderer_t *r)
 {
+    size_t index = 0U;
+
     while (r->segment_count > 0U) {
         rend_pop_segment(r);
     }
@@ -57,14 +63,22 @@ void rend_cleanup(renderer_t *r)
     sb_free(&r->footnotes);
     sb_free(&r->inline_text);
     sb_free(&r->code_text);
-    sb_free(&r->link_target);
+    for (index = 0U; index < RENDER_MAX_TARGETS; index++) {
+        sb_free(&r->targets[index].target);
+    }
     table_free(&r->table);
 }
 
 bool rend_has_failed_buffer(const renderer_t *r)
 {
-    return r->inline_text.is_failed || r->code_text.is_failed ||
-           r->link_target.is_failed || r->footnotes.is_failed;
+    size_t index = 0U;
+    bool failed = r->inline_text.is_failed || r->code_text.is_failed ||
+                  r->footnotes.is_failed;
+
+    for (index = 0U; index < RENDER_MAX_TARGETS; index++) {
+        failed = failed || r->targets[index].target.is_failed;
+    }
+    return failed;
 }
 
 /* Columns left for content after every prefix segment (0 width = no wrap). */
@@ -522,76 +536,103 @@ void rend_emit_rule(renderer_t *r)
 render_result_t rend_begin_target(renderer_t *r, const char *url, size_t size,
                                   bool is_image, bool is_autolink)
 {
-    sb_clear(&r->link_target);
-    text_add_clean(&r->link_target, url, size, CLEAN_INLINE);
-    if (!links_add(&r->links, sb_text(&r->link_target), &r->link_id)) {
+    target_state_t *target = NULL;
+
+    if (r->target_count >= RENDER_MAX_TARGETS) {
+        return RENDER_ERR_NESTING;
+    } else {
+        /* Nothing */
+    }
+    target = &r->targets[r->target_count];
+    r->target_count++;
+    sb_clear(&target->target);
+    text_add_clean(&target->target, url, size, CLEAN_INLINE);
+    if (!links_add(&r->links, sb_text(&target->target), &target->id)) {
+        r->target_count--;
         return RENDER_ERR_NOMEM;
+    } else {
+        /* Nothing */
     }
     if (is_image) {
         sb_add_char(&r->inline_text, text_marker_on(STYLE_IMAGE_TEXT));
         sb_add_str(&r->inline_text, r->theme->image_prefix);
     } else {
         sb_add_char(&r->inline_text, text_marker_on(STYLE_LINK));
-        text_add_link_id(&r->inline_text, r->link_id);
+        text_add_link_id(&r->inline_text, target->id);
     }
-    r->link_text_start = r->inline_text.length;
-    r->is_autolink = is_autolink;
+    target->text_start = r->inline_text.length;
+    target->is_autolink = is_autolink;
     return RENDER_OK;
 }
 
 /* A numbered reference keeps table cells narrow; the address follows. */
-static void add_footnote(renderer_t *r, style_t url_style)
+static void add_footnote(renderer_t *r, const target_state_t *target,
+                         style_t url_style)
 {
     char label[FOOTNOTE_LABEL_SIZE] = {0};
 
     r->footnote_count++;
     (void)snprintf(label, sizeof(label), "[%zu]", r->footnote_count);
     sb_add_char(&r->inline_text, text_marker_on(url_style));
-    text_add_link_id(&r->inline_text, r->link_id);
+    text_add_link_id(&r->inline_text, target->id);
     sb_add_str(&r->inline_text, label);
     sb_add_char(&r->inline_text, text_marker_off(url_style));
     sb_add_str(&r->footnotes, label);
     sb_add_char(&r->footnotes, ' ');
     sb_add_char(&r->footnotes, text_marker_on(url_style));
-    text_add_link_id(&r->footnotes, r->link_id);
-    sb_add_str(&r->footnotes, sb_text(&r->link_target));
+    text_add_link_id(&r->footnotes, target->id);
+    sb_add_str(&r->footnotes, sb_text(&target->target));
     sb_add_char(&r->footnotes, text_marker_off(url_style));
     sb_add_char(&r->footnotes, '\n');
 }
 
 /* Shows the address unless the visible text already is the address. */
-static void add_target_suffix(renderer_t *r, style_t url_style)
+static void add_target_suffix(renderer_t *r, const target_state_t *target,
+                              style_t url_style)
 {
-    size_t text_length = r->inline_text.length - r->link_text_start;
-    bool is_same = (text_length == r->link_target.length) &&
-                   (0 == memcmp(&r->inline_text.text[r->link_text_start],
-                                sb_text(&r->link_target), text_length));
+    size_t text_length = r->inline_text.length - target->text_start;
+    bool is_same = (text_length == target->target.length) &&
+                   (0 == memcmp(&r->inline_text.text[target->text_start],
+                                sb_text(&target->target), text_length));
 
-    if (r->is_autolink || is_same || (0U == r->link_target.length)) {
+    if (target->is_autolink || is_same || (0U == target->target.length)) {
         return;
+    } else {
+        /* Nothing */
     }
     if (r->is_in_table) {
-        add_footnote(r, url_style);
+        add_footnote(r, target, url_style);
         return;
+    } else {
+        /* Nothing */
     }
     sb_add_char(&r->inline_text, ' ');
     sb_add_char(&r->inline_text, text_marker_on(url_style));
-    text_add_link_id(&r->inline_text, r->link_id);
-    sb_add_str(&r->inline_text, sb_text(&r->link_target));
+    text_add_link_id(&r->inline_text, target->id);
+    sb_add_str(&r->inline_text, sb_text(&target->target));
     sb_add_char(&r->inline_text, text_marker_off(url_style));
 }
 
 void rend_end_target(renderer_t *r, bool is_image)
 {
+    target_state_t *target = NULL;
+
+    if (0U == r->target_count) {
+        return;
+    } else {
+        /* Nothing */
+    }
+    target = &r->targets[r->target_count - 1U];
     if (is_image) {
         sb_add_str(&r->inline_text, r->theme->image_suffix);
         sb_add_char(&r->inline_text, text_marker_off(STYLE_IMAGE_TEXT));
-        add_target_suffix(r, STYLE_IMAGE_URL);
+        add_target_suffix(r, target, STYLE_IMAGE_URL);
     } else {
-        add_target_suffix(r, STYLE_URL);
+        add_target_suffix(r, target, STYLE_URL);
         /* The link text style ends after the address bookkeeping. */
         sb_add_char(&r->inline_text, text_marker_off(STYLE_LINK));
     }
+    r->target_count--;
 }
 
 render_result_t rend_begin_table(renderer_t *r, size_t column_count)
