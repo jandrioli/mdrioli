@@ -285,8 +285,8 @@ static int run_render(cli_options_t *options)
                     "not implemented; give a file, - or a URL");
     }
     if (options->allow_large_input) {
-        (void)fprintf(stderr, "User requested to allow input >64MB. At "
-                              "their own risk.\n");
+        (void)fprintf(stderr, "Warning: --allow-large-input lifts the 64 MiB "
+                              "input limit; use it at your own risk\n");
     } else {
         /* Nothing */
     }
