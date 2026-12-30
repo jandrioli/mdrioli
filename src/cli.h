@@ -40,6 +40,7 @@ typedef struct {
     bool use_live;
     bool use_haze;
     bool use_links;
+    bool allow_large_input; /* --allow-large-input: no 64 MiB input limit */
 } cli_options_t;
 
 /* On error, message holds the text after "Error: ". */

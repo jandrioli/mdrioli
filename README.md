@@ -80,10 +80,17 @@ Details and next steps are in `SECURITY-AUDIT.md`.
 - **Raw HTML is never interpreted.** Tags and comments are dropped (as glow
   does) and only the text between them is shown, after the same sanitising as
   all other text; `<script>` is just text.
-- **Limits everywhere.** Input over 64 MiB is refused; every buffer is capped;
+- **Limits everywhere.** Input over 64 MiB is refused, unless
+  `--allow-large-input` is given at your own risk; every buffer is capped;
   style-file numbers are clamped; style-file size and nesting are capped;
   list and quote nesting are capped; tables never grow past 500 columns; buffer
   growth checks for overflow.
+- **Slow case: many links in one paragraph.** The bundled md4c parser takes
+  quadratic time on a single paragraph (no blank lines) with very many links:
+  about 1 s for 64,000 links, 4 s for 128,000 and 18 s for 256,000 (a 4.9 MB
+  file). This happens below 64 MiB too, but `--allow-large-input` permits much
+  larger files, where such a paragraph can keep the program busy for hours.
+  Text split into paragraphs is not affected.
 - **No shell for URLs.** `curl` is started directly with the URL as a single
   argument, only for `http`/`https` (also when redirected), with time and size
   limits. A local file is only read; nothing touches the network unless you
@@ -309,7 +316,7 @@ tools/bump-version.sh set 5.6.0   # any X.Y.Z
 | unknown flag, bad `-w`, two sources | same errors, exit 1 | e.g. `Error: unknown flag: --bogus` |
 
 Extra flags that glow does not have: `--gradient`, `--live`, `--no-haze`,
-`--no-links`.
+`--no-links`, `--allow-large-input`.
 
 ## Colours
 

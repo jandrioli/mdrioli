@@ -29,6 +29,6 @@ typedef enum {
  * document did not come from one (standard input, a URL). */
 live_result_t live_run(const char *markdown, size_t size,
                        const render_options_t *options, bool use_haze,
-                       const char *follow_path);
+                       const char *follow_path, bool allow_large_input);
 
 #endif

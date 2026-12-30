@@ -23,6 +23,7 @@ _mdrioli() {
     '--live[animated view: shifting colours, edge haze]' \
     '--no-haze[with --live, keep the edges clear]' \
     '--no-links[no clickable (OSC 8) hyperlinks]' \
+    '--allow-large-input[allow input larger than 64 MiB (at your own risk)]' \
     '1: :->first' \
     '*:: :->rest'
   case ${state} in

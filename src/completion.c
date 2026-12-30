@@ -50,6 +50,8 @@ static const flag_info_t FLAGS[] = {
     {"live", '\0', VALUE_NONE, "animated view: shifting colours, edge haze"},
     {"no-haze", '\0', VALUE_NONE, "with --live, keep the edges clear"},
     {"no-links", '\0', VALUE_NONE, "no clickable (OSC 8) hyperlinks"},
+    {"allow-large-input", '\0', VALUE_NONE,
+     "allow input larger than 64 MiB (at your own risk)"},
 };
 
 static const command_info_t COMMANDS[] = {

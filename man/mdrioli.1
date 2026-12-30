@@ -71,7 +71,9 @@ The README of a GitHub repository.
 .BI gitlab.com/ OWNER / REPO
 The README of a GitLab repository.
 .PP
-Input larger than 64 MiB is refused.
+Input larger than 64 MiB is refused, unless
+.B \-\-allow\-large\-input
+is given.
 A fetch is stopped after 20 seconds or 20 MB, and only the http and https
 protocols are allowed, including after redirects.
 A directory is not supported (glow opens its file browser there).
@@ -174,6 +176,11 @@ keep the edges clear.
 .B \-\-no\-links
 Do not print clickable (OSC 8) hyperlinks.
 The address of each link is still shown after its text.
+.TP
+.B \-\-allow\-large\-input
+Accept input larger than 64 MiB.
+The program prints a warning when this flag is used.
+The 512 MiB buffer cap still applies.
 .SH COMMANDS
 .TP
 .B config

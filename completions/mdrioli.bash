@@ -37,7 +37,7 @@ _mdrioli() {
   elif [[ ${command} == help && $((COMP_CWORD - index)) -eq 1 ]]; then
     COMPREPLY=($(compgen -W "completion config help" -- "${cur}"))
   elif [[ ${cur} == -* ]]; then
-    COMPREPLY=($(compgen -W "-a --all --config -h --help -l --line-numbers -p --pager -n --preserve-new-lines -s --style -t --tui -v --version -w --width --gradient --live --no-haze --no-links" -- "${cur}"))
+    COMPREPLY=($(compgen -W "-a --all --config -h --help -l --line-numbers -p --pager -n --preserve-new-lines -s --style -t --tui -v --version -w --width --gradient --live --no-haze --no-links --allow-large-input" -- "${cur}"))
   elif [[ -z ${command} ]]; then
     COMPREPLY=($(compgen -W "completion config help" -- "${cur}") $(compgen -f -- "${cur}"))
     compopt -o filenames 2> /dev/null

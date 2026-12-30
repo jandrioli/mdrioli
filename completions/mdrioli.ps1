@@ -1,7 +1,7 @@
 # PowerShell completion for mdrioli (made by: mdrioli completion powershell)
 Register-ArgumentCompleter -Native -CommandName mdrioli -ScriptBlock {
   param($wordToComplete, $commandAst, $cursorPosition)
-  $flags = @('-a', '--all', '--config', '-h', '--help', '-l', '--line-numbers', '-p', '--pager', '-n', '--preserve-new-lines', '-s', '--style', '-t', '--tui', '-v', '--version', '-w', '--width', '--gradient', '--live', '--no-haze', '--no-links')
+  $flags = @('-a', '--all', '--config', '-h', '--help', '-l', '--line-numbers', '-p', '--pager', '-n', '--preserve-new-lines', '-s', '--style', '-t', '--tui', '-v', '--version', '-w', '--width', '--gradient', '--live', '--no-haze', '--no-links', '--allow-large-input')
   $styles = @('ascii', 'auto', 'dark', 'dracula', 'light', 'notty', 'pink', 'tokyo-night')
   $commands = @('completion', 'config', 'help')
   $shells = @('bash', 'fish', 'powershell', 'zsh')

@@ -17,6 +17,7 @@
 /* /dev/zero must not eat the RAM */
 #define MAX_INPUT_MIB 64U
 #define MAX_INPUT_BYTES ((size_t)MAX_INPUT_MIB * 1024U * 1024U)
+#define UNLIMITED_INPUT ((size_t)-1) /* --allow-large-input: sb caps at 512 MiB */
 #define URL_SIZE 512U
 #define FETCH_TIMEOUT_SECONDS "20"
 #define FETCH_MAX_BYTES "20000000"
@@ -34,16 +35,22 @@ typedef enum {
     READ_ERR_FAILED     /* read error, or out of memory */
 } read_result_t;
 
-static read_result_t read_stream(FILE *stream, strbuf_t *text)
+static read_result_t read_stream(FILE *stream, strbuf_t *text,
+                                 size_t max_bytes)
 {
     char chunk[READ_CHUNK_SIZE];
     size_t count = 0U;
 
     while ((count = fread(chunk, 1U, sizeof(chunk), stream)) > 0U) {
-        if (text->length + count > MAX_INPUT_BYTES) {
+        if (count > (max_bytes - text->length)) {
             return READ_ERR_TOO_LARGE;
         } else {
             sb_add(text, chunk, count);
+        }
+        if (text->is_failed) {
+            return READ_ERR_FAILED; /* 512 MiB buffer cap, or out of memory */
+        } else {
+            /* Nothing */
         }
     }
     return (ferror(stream) || text->is_failed) ? READ_ERR_FAILED : READ_OK;
@@ -78,8 +85,9 @@ static void describe_errno(char *out, size_t size)
     }
 }
 
-static source_result_t load_file(const char *path, strbuf_t *text,
-                                 char *message, size_t message_size)
+static source_result_t load_file(const char *path, bool allow_large_input,
+                                 strbuf_t *text, char *message,
+                                 size_t message_size)
 {
     struct stat info;
     char reason[URL_SIZE];
@@ -96,7 +104,9 @@ static source_result_t load_file(const char *path, strbuf_t *text,
                        "unable to open file: open %s: %s", path, reason);
         return SOURCE_ERR_FAILED;
     }
-    result = read_stream(file, text);
+    result = read_stream(file, text,
+                         allow_large_input ? UNLIMITED_INPUT
+                                           : MAX_INPUT_BYTES);
     (void)fclose(file);
     if (READ_OK != result) {
         describe_read_error(result, path, message, message_size);
@@ -149,7 +159,7 @@ static source_result_t fetch_url(const char *url, const char *accept,
     stream = fdopen(pipe_fds[0], "r");
     /* curl stops at FETCH_MAX_BYTES, far below our limit */
     is_read = (child > 0) && (NULL != stream) &&
-              (READ_OK == read_stream(stream, text));
+              (READ_OK == read_stream(stream, text, MAX_INPUT_BYTES));
     if (NULL != stream) {
         (void)fclose(stream);
     } else {
@@ -218,14 +228,15 @@ static bool is_http_url(const char *source)
            (0 == strncmp(source, HTTP_PREFIX, strlen(HTTP_PREFIX)));
 }
 
-source_result_t source_load(const char *source, strbuf_t *text, char *message,
-                            size_t message_size)
+source_result_t source_load(const char *source, bool allow_large_input,
+                            strbuf_t *text, char *message, size_t message_size)
 {
     char url[URL_SIZE];
     read_result_t result = READ_OK;
 
     if ((NULL == source) || (0 == strcmp(source, "-"))) {
-        result = read_stream(stdin, text);
+        result = read_stream(stdin, text, allow_large_input ? UNLIMITED_INPUT
+                                                            : MAX_INPUT_BYTES);
         if (READ_OK != result) {
             describe_read_error(result, "standard input", message,
                                 message_size);
@@ -240,7 +251,8 @@ source_result_t source_load(const char *source, strbuf_t *text, char *message,
         return fetch_url(source, "Accept: text/markdown, text/plain", text,
                          message, message_size);
     } else {
-        return load_file(source, text, message, message_size);
+        return load_file(source, allow_large_input, text, message,
+                         message_size);
     }
 }
 

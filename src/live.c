@@ -48,7 +48,8 @@ typedef struct {
     const char *path; /* NULL: nothing to follow */
     struct stat seen; /* the file as it was when last read */
     double checked_at;
-    strbuf_t reloaded; /* owns markdown after the first reload */
+    strbuf_t reloaded;      /* owns markdown after the first reload */
+    bool allow_large_input; /* same limit as the first load */
 } document_t;
 
 typedef struct {
@@ -191,8 +192,8 @@ static void follow_file(document_t *document, view_state_t *view)
     }
     (void)stat(document->path, &document->seen);
     sb_init(&fresh);
-    if (SOURCE_OK !=
-        source_load(document->path, &fresh, message, sizeof(message))) {
+    if (SOURCE_OK != source_load(document->path, document->allow_large_input,
+                                 &fresh, message, sizeof(message))) {
         sb_free(&fresh);
         view->message = " Could not read the file again ";
         return;
@@ -376,7 +377,7 @@ static void run_loop(document_t *document, const render_options_t *options,
 
 live_result_t live_run(const char *markdown, size_t size,
                        const render_options_t *options, bool use_haze,
-                       const char *follow_path)
+                       const char *follow_path, bool allow_large_input)
 {
     struct termios saved;
     struct termios raw;
@@ -390,6 +391,7 @@ live_result_t live_run(const char *markdown, size_t size,
     memset(&document, 0, sizeof(document));
     document.markdown = markdown;
     document.size = size;
+    document.allow_large_input = allow_large_input;
     sb_init(&document.reloaded);
     if ((NULL != follow_path) && (0 == stat(follow_path, &document.seen))) {
         document.path = follow_path;

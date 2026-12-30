@@ -21,9 +21,13 @@ typedef enum {
     SOURCE_IS_DIRECTORY /* glow would open its file browser */
 } source_result_t;
 
-/* source NULL or "-" reads standard input. */
-source_result_t source_load(const char *source, strbuf_t *text, char *message,
-                            size_t message_size);
+/*
+ * source NULL or "-" reads standard input. With allow_large_input false,
+ * input over 64 MiB is refused; with true, only the 512 MiB buffer cap
+ * remains.
+ */
+source_result_t source_load(const char *source, bool allow_large_input,
+                            strbuf_t *text, char *message, size_t message_size);
 
 /*
  * True when source_load would read source as a local regular file, so it

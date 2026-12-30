@@ -44,6 +44,7 @@ static const option_spec_t OPTIONS[] = {
     {"live", '\0', OPTION_NO_VALUE},
     {"no-haze", '\0', OPTION_NO_VALUE},
     {"no-links", '\0', OPTION_NO_VALUE},
+    {"allow-large-input", '\0', OPTION_NO_VALUE},
 };
 
 #define HELP_TEXT                                                              \
@@ -75,7 +76,9 @@ static const option_spec_t OPTIONS[] = {
     "      --live                 animated view: shifting colours, edge "      \
     "haze\n"                                                                   \
     "      --no-haze              with --live, keep the edges clear\n"         \
-    "      --no-links             no clickable (OSC 8) hyperlinks\n\n"         \
+    "      --no-links             no clickable (OSC 8) hyperlinks\n"           \
+    "      --allow-large-input    allow input larger than 64 MiB (at your "    \
+    "own risk)\n\n"                                                            \
     "SOURCE is a file, - for standard input, an http(s) URL, or\n"             \
     "github.com/OWNER/REPO (its README). TUI mode (-t, -a, -l) is not "        \
     "implemented.\n\n"                                                         \
@@ -189,6 +192,8 @@ static cli_result_t apply_option(cli_options_t *options,
         options->use_haze = false;
     } else if (0 == strcmp(name, "no-links")) {
         options->use_links = false;
+    } else if (0 == strcmp(name, "allow-large-input")) {
+        options->allow_large_input = true;
     } else {
         /* Nothing: -n is accepted; glow 3.0 prints the same either way */
     }

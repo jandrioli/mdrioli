@@ -240,7 +240,8 @@ static int show(const cli_options_t *options, const char *markdown, size_t size,
         render.out = stdout;
         live = live_run(markdown, size, &render, options->use_haze,
                         source_is_local_file(options->source) ? options->source
-                                                              : NULL);
+                                                              : NULL,
+                        options->allow_large_input);
         report_flattened(is_flattened); /* after the screen is restored */
         if (LIVE_OK != live) {
             (void)fprintf(stderr, "Error: --live needs a colour terminal\n");
@@ -283,8 +284,15 @@ static int run_render(cli_options_t *options)
         return fail("TUI mode (-t, -a, -l, or no argument on a terminal) is "
                     "not implemented; give a file, - or a URL");
     }
+    if (options->allow_large_input) {
+        (void)fprintf(stderr, "User requested to allow input >64MB. At "
+                              "their own risk.\n");
+    } else {
+        /* Nothing */
+    }
     sb_init(&text);
-    loaded = source_load(options->source, &text, message, sizeof(message));
+    loaded = source_load(options->source, options->allow_large_input, &text,
+                         message, sizeof(message));
     if (SOURCE_IS_DIRECTORY == loaded) {
         sb_free(&text);
         return fail("a directory opens glow's file browser (TUI), which is "
