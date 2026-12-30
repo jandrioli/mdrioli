@@ -138,8 +138,9 @@ static cli_result_t set_width(cli_options_t *options, const char *value,
      * is only 32 bits on armv7 and i386 (found by running the tests on a
      * Tinker Board S). */
     number = strtoull(value, &end, NUMBER_BASE);
-    if (('\0' == value[0]) || ('\0' != *end) || (errno != 0) ||
-        ('-' == value[0])) {
+    /* strtoull skips spaces and accepts '+'; Go's ParseUint rejects both. */
+    if ((value[0] < '0') || (value[0] > '9') || ('\0' != *end) ||
+        (errno != 0)) {
         (void)snprintf(message, size,
                        "invalid argument \"%s\" for \"-w, --width\" flag: "
                        "strconv.ParseUint: parsing \"%s\": invalid syntax",

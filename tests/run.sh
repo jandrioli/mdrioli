@@ -88,6 +88,14 @@ echo '**bold**' | ./mdrioli --config "$work/c.yml" - | grep -q -F '**bold**' ||
   }
 rm -rf "$work"
 echo "ok: a bad width in the config file keeps the style"
+# 3e2. -w takes plain digits only, as glow does.
+for width in +5 ' 5'; do
+  if echo x | ./mdrioli -w "$width" - >/dev/null 2>&1; then
+    echo "FAIL: -w '$width' was accepted"
+    exit 1
+  fi
+done
+echo "ok: -w rejects a sign and leading spaces"
 # 4. Limits: a style file with absurd numbers (found by AFL++, it used to hang),
 #    a huge width, and endless input must all end quickly.
 # shellcheck disable=SC2016 # the backticks are Markdown, not a command
