@@ -537,9 +537,12 @@ void view_status(const view_state_t *view, size_t line_count, size_t columns,
         prompt_status(view, columns, out, size);
         return;
     }
-    (void)snprintf(where, sizeof(where), "lines %zu-%zu/%zu  %zu%% ",
-                   (line_count > 0U) ? view->top + 1U : 0U, bottom, line_count,
-                   (line_count > 0U) ? bottom * PERCENT / line_count : PERCENT);
+    (void)snprintf(
+        where, sizeof(where), "lines %zu-%zu/%zu  %zu%% ",
+        (line_count > 0U) ? view->top + 1U : 0U, bottom, line_count,
+        (line_count > 0U)
+            ? (size_t)(((unsigned long long)bottom * PERCENT) / line_count)
+            : PERCENT);
     size = (size < limit) ? size : limit;
     if (VIEW_MODE_HELP == view->mode) {
         (void)snprintf(out, size, " Help: press any key to go back ");
