@@ -171,12 +171,86 @@ static void expand_columns(size_t *widths, size_t column_count,
     }
 }
 
+/*
+ * Lowers the widest columns until the table fits. One pass takes one cell
+ * from the widest column, but many passes are slow on a wide table (see
+ * SECURITY-AUDIT.md, F7/F8): lower the whole widest group to the next width
+ * in one step. Ties still lose cells in column order, as one pass at a time.
+ */
+static void shrink_columns(size_t *widths, size_t column_count,
+                           size_t max_width)
+{
+    size_t total = total_width(widths, column_count);
+    size_t excess = 0U;
+    size_t widest = 0U;
+    size_t widest_width = 0U;
+    size_t next_width = 0U;
+    size_t group_count = 0U;
+    size_t cost = 0U;
+    size_t each = 0U;
+    size_t extra = 0U;
+    size_t column = 0U;
+
+    while (total > max_width) {
+        excess = total - max_width;
+        widest = 0U;
+        for (column = 1U; column < column_count; column++) {
+            widest = (widths[column] > widths[widest]) ? column : widest;
+        }
+        widest_width = widths[widest];
+        if (widest_width <= TABLE_MIN_COLUMN_WIDTH) {
+            return;
+        } else {
+            /* Nothing */
+        }
+        next_width = TABLE_MIN_COLUMN_WIDTH;
+        group_count = 0U;
+        for (column = 0U; column < column_count; column++) {
+            if (widths[column] == widest_width) {
+                group_count++;
+            } else if (widths[column] > next_width) {
+                next_width = widths[column];
+            } else {
+                /* Nothing */
+            }
+        }
+        cost = group_count * (widest_width - next_width);
+        if (excess < cost) {
+            each = excess / group_count;
+            extra = excess % group_count;
+            for (column = 0U; column < column_count; column++) {
+                if (widths[column] == widest_width) {
+                    widths[column] -= each;
+                    if (extra > 0U) {
+                        widths[column]--;
+                        extra--;
+                    } else {
+                        /* Nothing */
+                    }
+                } else {
+                    /* Nothing */
+                }
+            }
+            return;
+        } else {
+            /* Nothing */
+        }
+        for (column = 0U; column < column_count; column++) {
+            if (widths[column] == widest_width) {
+                widths[column] = next_width;
+            } else {
+                /* Nothing */
+            }
+        }
+        total -= cost;
+    }
+}
+
 static void compute_widths(const table_t *table, size_t max_width,
                            size_t *widths)
 {
     size_t row = 0U;
     size_t column = 0U;
-    size_t widest_column = 0U;
     const table_cell_t *cell = NULL;
 
     for (column = 0U; column < table->column_count; column++) {
@@ -194,18 +268,7 @@ static void compute_widths(const table_t *table, size_t max_width,
         }
     }
     expand_columns(widths, table->column_count, max_width);
-    while (total_width(widths, table->column_count) > max_width) {
-        widest_column = 0U;
-        for (column = 1U; column < table->column_count; column++) {
-            widest_column = (widths[column] > widths[widest_column])
-                                ? column
-                                : widest_column;
-        }
-        if (widths[widest_column] <= TABLE_MIN_COLUMN_WIDTH) {
-            return;
-        }
-        widths[widest_column]--;
-    }
+    shrink_columns(widths, table->column_count, max_width);
 }
 
 static void add_cell_line(strbuf_t *out, const char *line, size_t length,
