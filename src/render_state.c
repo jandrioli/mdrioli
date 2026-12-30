@@ -562,6 +562,7 @@ render_result_t rend_begin_target(renderer_t *r, const char *url, size_t size,
     }
     target->text_start = r->inline_text.length;
     target->is_autolink = is_autolink;
+    target->is_image = is_image;
     return RENDER_OK;
 }
 
@@ -613,6 +614,22 @@ static void add_target_suffix(renderer_t *r, const target_state_t *target,
     sb_add_char(&r->inline_text, text_marker_off(url_style));
 }
 
+/* The inner target ended its hyperlink: resume the enclosing link's. */
+static void resume_link(renderer_t *r)
+{
+    size_t index = r->target_count;
+
+    while (index > 0U) {
+        index--;
+        if (false == r->targets[index].is_image) {
+            text_add_link_id(&r->inline_text, r->targets[index].id);
+            return;
+        } else {
+            /* Nothing */
+        }
+    }
+}
+
 void rend_end_target(renderer_t *r, bool is_image)
 {
     target_state_t *target = NULL;
@@ -633,6 +650,7 @@ void rend_end_target(renderer_t *r, bool is_image)
         sb_add_char(&r->inline_text, text_marker_off(STYLE_LINK));
     }
     r->target_count--;
+    resume_link(r);
 }
 
 render_result_t rend_begin_table(renderer_t *r, size_t column_count)

@@ -42,6 +42,7 @@ typedef struct {
     size_t text_start; /* inline_text length where the target text starts */
     size_t id;         /* link table id */
     bool is_autolink;
+    bool is_image;
 } target_state_t;
 
 typedef struct {

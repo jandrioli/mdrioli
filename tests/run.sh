@@ -104,6 +104,20 @@ echo '[![alt](http://i/x.png)](http://page)' | ./mdrioli -s notty -w 80 - |
     exit 1
   }
 echo "ok: an image inside a link shows both addresses"
+# 3f2. The outer hyperlink resumes after an image.
+work=$(mktemp -d)
+esc=$(printf '\033')
+echo '[before ![alt](http://i/x.png) AFTER](http://page)' |
+  CLICOLOR_FORCE=1 ./mdrioli -s dark -w 80 - |
+  sed "s/${esc}\[[0-9;]*m//g" >"$work/out"
+{ grep -q -F "${esc}]8;;http://page${esc}\\ AFTER" "$work/out" &&
+  grep -q -F 'http://i/x.png' "$work/out"; } ||
+  {
+    echo "FAIL: nested link: the outer link does not resume after the image"
+    exit 1
+  }
+rm -rf "$work"
+echo "ok: the outer link resumes after an image"
 # 4. Limits: a style file with absurd numbers (found by AFL++, it used to hang),
 #    a huge width, and endless input must all end quickly.
 # shellcheck disable=SC2016 # the backticks are Markdown, not a command
