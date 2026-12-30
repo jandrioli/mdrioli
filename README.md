@@ -279,9 +279,9 @@ works.
 
 ## Version
 
-The version (currently 5.6.6) lives in `src/VERSION.h` as three numbers
+The version (currently 5.7.2) lives in `src/VERSION.h` as three numbers
 (`MDRIOLI_VERSION_MAJOR`, `_MINOR`, `_PATCH`), plus the string `MDRIOLI_VERSION`
-and the integer `MDRIOLI_VERSION_NUMBER` (50600) built from them. It is printed
+and the integer `MDRIOLI_VERSION_NUMBER` (50702) built from them. It is printed
 by `mdrioli --version`. Do not edit the numbers by hand:
 
 ```bash
