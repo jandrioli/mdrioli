@@ -249,7 +249,8 @@ run `gmake`, not `make`. If the feature-test macro is wrong for a system, set
 | Linux armv7 (32-bit ARM): Tinker Board S, Armbian (Ubuntu-based), gcc 15.2 | **Built and `make check` passed**, 0 warnings; 149 KB dynamic binary. Not run there: the colour comparison against glow (glow is not installed). Also built with ASan + UBSan and run 858 times over the 143 Markdown files plus every style file: 0 errors. Running it found one 32-bit bug, fixed: `--width` was read with `strtoul`, so glow's 64-bit values such as `18446744073709551615` were rejected |
 | Linux arm64 | Not tested. The Makefile skips x86-only flags; CI has a job |
 | macOS (arm64, x86-64) | Not tested. CI job written; feature macro `_DARWIN_C_SOURCE` is a guess |
-| FreeBSD, OpenBSD, NetBSD | Not tested. CI jobs written, non-blocking until they pass once |
+| FreeBSD 15.2 (amd64, virtual machine) | **Built and `gmake check` passed** (2026-12-30) with clang 21.1.8 and gcc 14.2.0, 0 warnings; also with ASan + UBSan. Not run there: the colour comparison against glow (the packaged glow is 2.1.2) |
+| OpenBSD, NetBSD | Not tested by hand. The CI jobs (OpenBSD 7.5, NetBSD 10.0) passed on commit `389ad11` |
 | Windows | Not supported (uses `fork`, `exec`, termios). WSL runs the Linux build; a native port is only a plan, see `WINDOWS.md` |
 
 CI is in `.github/workflows/ci.yml`. It has never run on GitHub: treat every
